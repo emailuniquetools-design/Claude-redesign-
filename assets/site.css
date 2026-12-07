@@ -1,3 +1,4 @@
+@import url("fonts.css");
 /* Unique Tools design system. One stylesheet for the home page, every tool and the site pages. */
 
 :root {
@@ -19,8 +20,8 @@
   --cat: var(--brand);
   --bar: 60px;
   --r: 16px;
-  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
-  --text: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --display: "Inter Display", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
@@ -184,3 +185,10 @@ input[type=color] { width: 56px; height: 46px; padding: 3px; border: 1.5px solid
 ol.list { counter-reset: step; }
 ol.list li { counter-increment: step; align-items: flex-start; }
 ol.list li::before { content: counter(step); flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; font: 700 13px/26px var(--text); text-align: center; margin-top: 1px; }
+
+/* footer width follows the page column */
+.wrap ~ .foot { width: min(760px, 100% - 32px); margin-top: 8px; }
+body:has(.wrap.wide) .wrap ~ .foot { width: min(1080px, 100% - 32px); }
+body:has(.wrap.narrow) .wrap ~ .foot { width: min(520px, 100% - 32px); }
+.foot-brand { display: inline-flex; align-items: center; gap: 8px; font: 700 15px/1 var(--display); color: var(--ink); text-decoration: none; }
+.foot-brand svg { width: 24px; height: 24px; }

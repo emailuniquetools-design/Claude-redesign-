@@ -7,8 +7,6 @@
 <meta name="description" content="Stamp text across every page of a PDF.">
 <meta name="theme-color" content="#2b4eff">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
 <link rel="stylesheet" href="../assets/site.css">
 </head>
 <body style="--cat:#d23b2a">
@@ -85,6 +83,8 @@
     #cv { border: 1.5px solid var(--line); background: #fff; max-width: 100%; height: auto; }
   </style>
 </main>
+<footer class="foot"><div><a class="foot-brand" href="../"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg>Unique Tools</a><p style="margin-top:8px">Free, no account. Files you open are processed on your device and never uploaded.</p></div><nav aria-label="More"><a href="../">All tools</a><a href="../about.html">About</a><a href="../contact.html">Contact</a><a href="../signup.html">Get updates</a></nav></footer>
+
 
 <script src="../assets/kit.js"></script>
 <script>
@@ -116,7 +116,7 @@
       var t = UT.$('#txt').value.trim();
       if (t) {
         var size = 160, m = document.createElement('canvas'), mc = m.getContext('2d');
-        mc.font = '700 ' + size + 'px "Instrument Sans", Arial, sans-serif';
+        mc.font = '700 ' + size + 'px "Inter", Arial, sans-serif';
         var tw = Math.ceil(mc.measureText(t).width), th = Math.ceil(size * 1.3), pad = 20;
         var a = UT.$('#rot').value * Math.PI / 180, ca = Math.abs(Math.cos(a)), sa = Math.abs(Math.sin(a));
         var w = tw + pad * 2, h = th + pad * 2;
@@ -125,7 +125,7 @@
         m.width = Math.ceil(W * s); m.height = Math.ceil(H * s);
         mc = m.getContext('2d'); mc.scale(s, s);
         mc.translate(W / 2, H / 2); mc.rotate(a);
-        mc.font = '700 ' + size + 'px "Instrument Sans", Arial, sans-serif';
+        mc.font = '700 ' + size + 'px "Inter", Arial, sans-serif';
         mc.fillStyle = UT.$('#color').value; mc.textAlign = 'center'; mc.textBaseline = 'middle';
         mc.fillText(t, 0, 0);
         wm = m;

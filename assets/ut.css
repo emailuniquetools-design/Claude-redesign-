@@ -1,3 +1,4 @@
+@import url("fonts.css");
 /* Unique Tools – shared layer.
    Loaded by the home page and, last in <head>, by every tool page.
    Tool pages keep their own code; this file gives them one frame, one palette
@@ -14,8 +15,8 @@
   --ut-signal: #ffe14d;
   --ut-night: #14203a;
   --ut-bar: 56px;
-  --ut-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
-  --ut-text: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ut-display: "Inter Display", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ut-text: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 /* ---------- top bar on tool pages ---------- */

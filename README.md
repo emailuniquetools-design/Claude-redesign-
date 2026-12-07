@@ -7,7 +7,8 @@ Plain static files. No build step, no server.
 
 - `index.html` is the home page (search and "I have a…" filter).
 - `tools/` has one page per tool. Edit a tool by editing its file.
-- `assets/ut.css` is the shared frame and mobile fixes for every tool page; `assets/home.css` and `assets/home.js` are the home page.
+- `assets/site.css` is the design system used by the home page and rebuilt tools; `assets/kit.js` holds shared helpers; `assets/home.css` and `assets/home.js` are the home page. `assets/ut.css` still styles the few pages not yet rebuilt.
+- `assets/fonts/` holds Inter and Inter Display (SIL Open Font License), so the site needs no font service.
 - `about.html`, `contact.html`, `signup.html`, `unsubscribe.html` are the site pages. They still use your Google Forms and published Google Sheet.
 
 ## Adding a tool
