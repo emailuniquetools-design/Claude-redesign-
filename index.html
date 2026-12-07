@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unique Tools – free tools for PDFs, images, audio and more</title>
+<meta name="description" content="44 free tools that run in your browser: merge PDFs, resize images, convert audio, make QR codes and more. Your files stay on your device.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="assets/ut.css">
+<link rel="stylesheet" href="assets/home.css">
+</head>
+<body class="home">
+<a class="skip" href="#directory">Skip to tools</a>
+
+<header class="top">
+  <a class="brand" href="./" aria-label="Unique Tools home"><svg class="ut-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><span>Unique Tools</span></a>
+  <nav aria-label="Site"><a href="about.html">About</a><a href="contact.html">Contact</a></nav>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Small tools for everyday files.</h1>
+    <p class="lede">Merge a PDF, shrink a photo, fix a keyboard layout. Everything runs in your browser, so the files you open stay on your device.</p>
+
+    <form class="finder" role="search" onsubmit="return false">
+      <label class="sr" for="q">Search tools</label>
+      <svg class="finder-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="q" type="search" placeholder="Search 44 tools" autocomplete="off" enterkeyhint="search" spellcheck="false">
+    </form>
+
+    <div class="have" role="group" aria-labelledby="have-label">
+      <span id="have-label">I have a</span>
+      <button type="button" class="chip" data-in="pdf" aria-pressed="false">PDF</button>
+      <button type="button" class="chip" data-in="image" aria-pressed="false">Image</button>
+      <button type="button" class="chip" data-in="audio" aria-pressed="false">Audio file</button>
+      <button type="button" class="chip" data-in="video" aria-pressed="false">Video</button>
+      <button type="button" class="chip" data-in="text" aria-pressed="false">Text or HTML</button>
+      <button type="button" class="chip" data-in="font" aria-pressed="false">Font</button>
+      <button type="button" class="chip" data-in="none" aria-pressed="false">No file, just a task</button>
+    </div>
+  </section>
+
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+
+  <div id="directory" class="directory">
+<section class="group" id="pdf" style="--cat:#d23b2a" data-group><header class="group-head"><h2>PDF</h2><p>Merge, split, reorder and convert PDFs</p><span class="group-count" data-count>9</span></header><ul class="tools">
+<li><a class="tool" href="tools/pdf-merger.html" style="--cat:#d23b2a" data-name="pdf merger" data-desc="combine several pdfs into one file." data-in="pdf"><span class="tool-name">PDF merger</span><span class="tool-desc">Combine several PDFs into one file.</span></a></li>
+<li><a class="tool" href="tools/pdf-page-selector.html" style="--cat:#d23b2a" data-name="pdf page selector" data-desc="pick pages from a pdf and save them as a new file." data-in="pdf"><span class="tool-name">PDF page selector</span><span class="tool-desc">Pick pages from a PDF and save them as a new file.</span></a></li>
+<li><a class="tool" href="tools/pdf-page-organizer.html" style="--cat:#d23b2a" data-name="pdf page organizer" data-desc="drag pages into a new order, then open the result." data-in="pdf"><span class="tool-name">PDF page organizer</span><span class="tool-desc">Drag pages into a new order, then open the result.</span></a></li>
+<li><a class="tool" href="tools/pdf-watermark.html" style="--cat:#d23b2a" data-name="pdf watermark" data-desc="stamp text across every page of a pdf." data-in="pdf"><span class="tool-name">PDF watermark</span><span class="tool-desc">Stamp text across every page of a PDF.</span></a></li>
+<li><a class="tool" href="tools/pdf-to-booklet.html" style="--cat:#d23b2a" data-name="pdf to booklet" data-desc="reorder pages so a printout folds into a booklet." data-in="pdf"><span class="tool-name">PDF to booklet</span><span class="tool-desc">Reorder pages so a printout folds into a booklet.</span></a></li>
+<li><a class="tool" href="tools/pdf-to-poster.html" style="--cat:#d23b2a" data-name="pdf to poster" data-desc="split one page across several sheets to print a large poster." data-in="pdf"><span class="tool-name">PDF to poster</span><span class="tool-desc">Split one page across several sheets to print a large poster.</span></a></li>
+<li><a class="tool" href="tools/pdf-to-image.html" style="--cat:#d23b2a" data-name="pdf to image" data-desc="turn each page of a pdf into a picture." data-in="pdf"><span class="tool-name">PDF to image</span><span class="tool-desc">Turn each page of a PDF into a picture.</span></a></li>
+<li><a class="tool" href="tools/pdf-to-image-batch.html" style="--cat:#d23b2a" data-name="pdf to image, many files" data-desc="convert a batch of pdfs to pictures in one go." data-in="pdf"><span class="tool-name">PDF to image, many files</span><span class="tool-desc">Convert a batch of PDFs to pictures in one go.</span></a></li>
+<li><a class="tool" href="tools/images-to-pdf.html" style="--cat:#d23b2a" data-name="images to pdf" data-desc="put photos on pages of a chosen size and save one pdf." data-in="image"><span class="tool-name">Images to PDF</span><span class="tool-desc">Put photos on pages of a chosen size and save one PDF.</span></a></li>
+</ul></section>
+<section class="group" id="image" style="--cat:#0b8a67" data-group><header class="group-head"><h2>Images</h2><p>Resize, crop, convert and mark up pictures</p><span class="group-count" data-count>7</span></header><ul class="tools">
+<li><a class="tool" href="tools/image-resizer.html" style="--cat:#0b8a67" data-name="image resizer" data-desc="change the size of jpg, png, gif and webp files." data-in="image"><span class="tool-name">Image resizer</span><span class="tool-desc">Change the size of JPG, PNG, GIF and WebP files.</span></a></li>
+<li><a class="tool" href="tools/image-cropper.html" style="--cat:#0b8a67" data-name="image cropper" data-desc="crop into a circle, square or other shape." data-in="image"><span class="tool-name">Image cropper</span><span class="tool-desc">Crop into a circle, square or other shape.</span></a></li>
+<li><a class="tool" href="tools/image-to-icon.html" style="--cat:#0b8a67" data-name="image to icon" data-desc="make icon files in the sizes apps and sites ask for." data-in="image"><span class="tool-name">Image to icon</span><span class="tool-desc">Make icon files in the sizes apps and sites ask for.</span></a></li>
+<li><a class="tool" href="tools/watermark-adder.html" style="--cat:#0b8a67" data-name="watermark adder" data-desc="add a watermark to many photos at once." data-in="image"><span class="tool-name">Watermark adder</span><span class="tool-desc">Add a watermark to many photos at once.</span></a></li>
+<li><a class="tool" href="tools/image-text-boxes.html" style="--cat:#0b8a67" data-name="image text boxes" data-desc="place text on a picture and get the exact positions." data-in="image"><span class="tool-name">Image text boxes</span><span class="tool-desc">Place text on a picture and get the exact positions.</span></a></li>
+<li><a class="tool" href="tools/image-to-html.html" style="--cat:#0b8a67" data-name="image to html" data-desc="turn a picture into html code you can paste into a page." data-in="image"><span class="tool-name">Image to HTML</span><span class="tool-desc">Turn a picture into HTML code you can paste into a page.</span></a></li>
+<li><a class="tool" href="tools/image-html-viewer.html" style="--cat:#0b8a67" data-name="image html viewer" data-desc="paste image html and see how it looks." data-in="text"><span class="tool-name">Image HTML viewer</span><span class="tool-desc">Paste image HTML and see how it looks.</span></a></li>
+</ul></section>
+<section class="group" id="audio" style="--cat:#7a4bd4" data-group><header class="group-head"><h2>Audio</h2><p>Convert and cut sound files</p><span class="group-count" data-count>3</span></header><ul class="tools">
+<li><a class="tool" href="tools/audio-converter.html" style="--cat:#7a4bd4" data-name="audio converter" data-desc="convert between wav and mp3." data-in="audio"><span class="tool-name">Audio converter</span><span class="tool-desc">Convert between WAV and MP3.</span></a></li>
+<li><a class="tool" href="tools/mp4-to-mp3.html" style="--cat:#7a4bd4" data-name="mp4 to mp3" data-desc="pull the sound out of a video as an mp3." data-in="video"><span class="tool-name">MP4 to MP3</span><span class="tool-desc">Pull the sound out of a video as an MP3.</span></a></li>
+<li><a class="tool" href="tools/audio-splitter.html" style="--cat:#7a4bd4" data-name="audio player and splitter" data-desc="play a track and cut it into pieces." data-in="audio"><span class="tool-name">Audio player and splitter</span><span class="tool-desc">Play a track and cut it into pieces.</span></a></li>
+</ul></section>
+<section class="group" id="code" style="--cat:#1e5ee0" data-group><header class="group-head"><h2>HTML and code</h2><p>Preview, edit and inspect web pages</p><span class="group-count" data-count>4</span></header><ul class="tools">
+<li><a class="tool" href="tools/html-viewer.html" style="--cat:#1e5ee0" data-name="html viewer" data-desc="paste html and preview it instantly." data-in="text"><span class="tool-name">HTML viewer</span><span class="tool-desc">Paste HTML and preview it instantly.</span></a></li>
+<li><a class="tool" href="tools/live-playground.html" style="--cat:#1e5ee0" data-name="live html, css and js" data-desc="write all three and watch the page update." data-in="text"><span class="tool-name">Live HTML, CSS and JS</span><span class="tool-desc">Write all three and watch the page update.</span></a></li>
+<li><a class="tool" href="tools/html-editor.html" style="--cat:#1e5ee0" data-name="interactive html editor" data-desc="edit a page visually and copy the finished code." data-in="text"><span class="tool-name">Interactive HTML editor</span><span class="tool-desc">Edit a page visually and copy the finished code.</span></a></li>
+<li><a class="tool" href="tools/view-source.html" style="--cat:#1e5ee0" data-name="website source viewer" data-desc="see the html, css and javascript behind any web address." data-in="none"><span class="tool-name">Website source viewer</span><span class="tool-desc">See the HTML, CSS and JavaScript behind any web address.</span></a></li>
+</ul></section>
+<section class="group" id="hebrew" style="--cat:#a86a10" data-group><header class="group-head"><h2>Hebrew and Yiddish</h2><p>Keyboards, layout fixes and measurements</p><span class="group-count" data-count>3</span></header><ul class="tools">
+<li><a class="tool" href="tools/yiddish-keyboard.html" style="--cat:#a86a10" data-name="yiddish keyboard" data-desc="type yiddish with the right vowels, then copy it." data-in="text"><span class="tool-name">Yiddish keyboard</span><span class="tool-desc">Type Yiddish with the right vowels, then copy it.</span></a></li>
+<li><a class="tool" href="tools/layout-fixer.html" style="--cat:#a86a10" data-name="hebrew and english layout fixer" data-desc="fix text typed with the wrong keyboard layout." data-in="text"><span class="tool-name">Hebrew and English layout fixer</span><span class="tool-desc">Fix text typed with the wrong keyboard layout.</span></a></li>
+<li><a class="tool" href="tools/tefach-converter.html" style="--cat:#a86a10" data-name="tefach converter" data-desc="convert tefachim to modern units by chazon ish or rav chaim naeh." data-in="none"><span class="tool-name">Tefach converter</span><span class="tool-desc">Convert tefachim to modern units by Chazon Ish or Rav Chaim Naeh.</span></a></li>
+</ul></section>
+<section class="group" id="web" style="--cat:#0a7ea6" data-group><header class="group-head"><h2>Web and network</h2><p>Check your connection, make QR codes, print pages</p><span class="group-count" data-count>7</span></header><ul class="tools">
+<li><a class="tool" href="tools/qr-code.html" style="--cat:#0a7ea6" data-name="qr code reader and maker" data-desc="scan a qr code from an image or make your own." data-in="image"><span class="tool-name">QR code reader and maker</span><span class="tool-desc">Scan a QR code from an image or make your own.</span></a></li>
+<li><a class="tool" href="tools/authenticator.html" style="--cat:#0a7ea6" data-name="authenticator codes" data-desc="generate two-step login codes from a qr image or secret." data-in="image"><span class="tool-name">Authenticator codes</span><span class="tool-desc">Generate two-step login codes from a QR image or secret.</span></a></li>
+<li><a class="tool" href="tools/ip-lookup.html" style="--cat:#0a7ea6" data-name="ip lookup" data-desc="see your ip address, location and internet provider." data-in="none"><span class="tool-name">IP lookup</span><span class="tool-desc">See your IP address, location and internet provider.</span></a></li>
+<li><a class="tool" href="tools/internet-info.html" style="--cat:#0a7ea6" data-name="my internet info" data-desc="test your connection speed and see device details." data-in="none"><span class="tool-name">My internet info</span><span class="tool-desc">Test your connection speed and see device details.</span></a></li>
+<li><a class="tool" href="tools/print-full-page.html" style="--cat:#0a7ea6" data-name="print a full web page" data-desc="a bookmarklet that unlocks scrolling pages so they print completely." data-in="none"><span class="tool-name">Print a full web page</span><span class="tool-desc">A bookmarklet that unlocks scrolling pages so they print completely.</span></a></li>
+<li><a class="tool" href="tools/airplane-math.html" style="--cat:#0a7ea6" data-name="airplane math" data-desc="a quick math game that only starts when you go offline." data-in="none"><span class="tool-name">Airplane math</span><span class="tool-desc">A quick math game that only starts when you go offline.</span></a></li>
+<li><a class="tool" href="tools/qr-code-bookmarklet.html" style="--cat:#0a7ea6" data-name="google sign-up without a qr scan" data-desc="a bookmarklet to get the verification code when you can&#x27;t scan." data-in="none"><span class="tool-name">Google sign-up without a QR scan</span><span class="tool-desc">A bookmarklet to get the verification code when you can&#x27;t scan.</span></a></li>
+</ul></section>
+<section class="group" id="time" style="--cat:#c42b86" data-group><header class="group-head"><h2>Time and numbers</h2><p>Clocks, countdowns and number words</p><span class="group-count" data-count>3</span></header><ul class="tools">
+<li><a class="tool" href="tools/time-converter.html" style="--cat:#c42b86" data-name="time converter and clock" data-desc="switch between 24-hour and 12-hour time, plus extra clock tools." data-in="none"><span class="tool-name">Time converter and clock</span><span class="tool-desc">Switch between 24-hour and 12-hour time, plus extra clock tools.</span></a></li>
+<li><a class="tool" href="tools/event-countdown.html" style="--cat:#c42b86" data-name="event countdown" data-desc="count down to a date and time you choose." data-in="none"><span class="tool-name">Event countdown</span><span class="tool-desc">Count down to a date and time you choose.</span></a></li>
+<li><a class="tool" href="tools/number-to-text.html" style="--cat:#c42b86" data-name="number to words" data-desc="write any number out in words." data-in="none"><span class="tool-name">Number to words</span><span class="tool-desc">Write any number out in words.</span></a></li>
+</ul></section>
+<section class="group" id="files" style="--cat:#4a5568" data-group><header class="group-head"><h2>Files and data</h2><p>Metadata, fonts, colors, contacts and links</p><span class="group-count" data-count>8</span></header><ul class="tools">
+<li><a class="tool" href="tools/metadata-viewer.html" style="--cat:#4a5568" data-name="metadata viewer" data-desc="see what&#x27;s hidden inside a pdf or image file." data-in="pdf image"><span class="tool-name">Metadata viewer</span><span class="tool-desc">See what&#x27;s hidden inside a PDF or image file.</span></a></li>
+<li><a class="tool" href="tools/metadata-remover.html" style="--cat:#4a5568" data-name="metadata remover" data-desc="strip hidden details from a pdf or image before you share it." data-in="pdf image"><span class="tool-name">Metadata remover</span><span class="tool-desc">Strip hidden details from a PDF or image before you share it.</span></a></li>
+<li><a class="tool" href="tools/font-converter.html" style="--cat:#4a5568" data-name="font converter" data-desc="convert between ttf, otf, woff and eot." data-in="font"><span class="tool-name">Font converter</span><span class="tool-desc">Convert between TTF, OTF, WOFF and EOT.</span></a></li>
+<li><a class="tool" href="tools/color-picker.html" style="--cat:#4a5568" data-name="color picker" data-desc="pick a color and copy it as hex, rgb or hsl." data-in="none"><span class="tool-name">Color picker</span><span class="tool-desc">Pick a color and copy it as HEX, RGB or HSL.</span></a></li>
+<li><a class="tool" href="tools/vcf-viewer.html" style="--cat:#4a5568" data-name="contact card to excel" data-desc="open a .vcf contacts file and export it to excel." data-in="text"><span class="tool-name">Contact card to Excel</span><span class="tool-desc">Open a .vcf contacts file and export it to Excel.</span></a></li>
+<li><a class="tool" href="tools/webloc-viewer.html" style="--cat:#4a5568" data-name="webloc file opener" data-desc="read the web address inside a mac .webloc file and open it." data-in="text"><span class="tool-name">Webloc file opener</span><span class="tool-desc">Read the web address inside a Mac .webloc file and open it.</span></a></li>
+<li><a class="tool" href="tools/ymgr-converter.html" style="--cat:#4a5568" data-name="ymgr file converter" data-desc="open ymgr files and convert them to excel." data-in="text"><span class="tool-name">YMGR file converter</span><span class="tool-desc">Open YMGR files and convert them to Excel.</span></a></li>
+<li><a class="tool" href="tools/drive-link.html" style="--cat:#4a5568" data-name="google drive direct link" data-desc="turn a drive sharing link into a direct download link." data-in="text"><span class="tool-name">Google Drive direct link</span><span class="tool-desc">Turn a Drive sharing link into a direct download link.</span></a></li>
+</ul></section>
+  </div>
+
+  <div class="empty" id="empty" hidden>
+    <h2>No tool matches that</h2>
+    <p>Try a shorter word like “pdf” or “resize”, or clear the file filter.</p>
+    <button type="button" class="reset" id="reset">Show all tools</button>
+  </div>
+</main>
+
+<footer class="foot">
+  <p class="foot-note">Free, no account. Files you open are processed on your device and never uploaded.</p>
+  <nav aria-label="More"><a href="about.html">About</a><a href="contact.html">Contact</a><a href="signup.html">Get updates</a><a href="unsubscribe.html">Unsubscribe</a></nav>
+</footer>
+
+<script src="assets/home.js"></script>
+</body>
+</html>
