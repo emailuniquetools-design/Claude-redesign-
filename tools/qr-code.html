@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR code reader and maker – Unique Tools</title>
+<meta name="description" content="Scan a QR code from an image or make your own.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body style="--cat:#0a7ea6">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">Web and network · </span>QR code</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">QR code reader and maker</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Read the code in a picture, or turn any text or web address into a QR code you can download.</p>
+
+  <h2 class="sec" style="margin-top:0">Read a QR code</h2>
+  <label class="drop" id="drop">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+    <span class="drop-title">Add a picture with a QR code</span>
+    <span class="drop-hint">A screenshot or photo works. Drop it here or tap to choose.</span>
+    <input type="file" accept="image/*">
+  </label>
+  <section class="panel" id="read" hidden style="margin-top:16px">
+    <div id="rmsg" role="status" aria-live="polite"></div>
+    <div class="btn-row" id="ractions" hidden>
+      <button class="btn primary" id="rcopy" type="button">Copy text</button>
+      <a class="btn" id="ropen" href="#" target="_blank" rel="noopener noreferrer" hidden>Open link</a>
+    </div>
+    <div class="preview" style="margin-top:14px"><canvas id="rcanvas" aria-label="The picture you added"></canvas></div>
+  </section>
+
+  <h2 class="sec">Make a QR code</h2>
+  <section class="panel">
+    <div class="field">
+      <label for="txt">Text or web address</label>
+      <textarea id="txt" rows="3" placeholder="https://example.com" spellcheck="false"></textarea>
+    </div>
+    <div class="grid2">
+      <div class="field">
+        <label for="size">Size</label>
+        <select id="size"><option value="256">Small (256 px)</option><option value="512" selected>Medium (512 px)</option><option value="1024">Large (1024 px)</option></select>
+      </div>
+      <div class="field">
+        <label for="ecc">Error correction</label>
+        <select id="ecc"><option value="L">Low, smallest code</option><option value="M" selected>Medium</option><option value="Q">High</option><option value="H">Highest, survives damage</option></select>
+      </div>
+    </div>
+    <div class="btn-row"><button class="btn primary" id="gen" type="button">Make QR code</button></div>
+    <div id="gmsg" class="status" role="status" aria-live="polite" style="margin-top:10px"></div>
+    <div id="gout" hidden style="margin-top:12px">
+      <div class="preview"><img id="gimg" alt="Your QR code" style="width:min(100%,320px);image-rendering:pixelated"></div>
+      <div class="btn-row"><button class="btn primary" id="gdl" type="button">Download PNG</button></div>
+    </div>
+  </section>
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  var rcanvas = UT.$('#rcanvas'), rmsg = UT.$('#rmsg'), found = '';
+
+  UT.drop(UT.$('#drop'), { accept: 'image/', onFiles: function (f) {
+    UT.$('#read').hidden = false; UT.$('#ractions').hidden = true; found = '';
+    rmsg.className = 'status'; rmsg.textContent = 'Reading…';
+    Promise.all([UT.lib('jsqr'), UT.image(f[0])]).then(function (r) {
+      var img = r[1]; rcanvas.width = img.naturalWidth; rcanvas.height = img.naturalHeight;
+      var ctx = rcanvas.getContext('2d'); ctx.drawImage(img, 0, 0);
+      URL.revokeObjectURL(img.src);
+      var d = ctx.getImageData(0, 0, rcanvas.width, rcanvas.height);
+      var code = jsQR(d.data, d.width, d.height, { inversionAttempts: 'attemptBoth' });
+      if (!code) { rmsg.className = 'note'; rmsg.textContent = 'No QR code found. Try a sharper or closer picture with the whole code in view.'; return; }
+      found = code.data; rmsg.className = 'result';
+      rmsg.innerHTML = '<div class="label" style="margin-bottom:6px">QR code says</div><div style="word-break:break-word;font-weight:600"></div>';
+      rmsg.lastChild.textContent = found;
+      UT.$('#ractions').hidden = false;
+      var open = UT.$('#ropen'), isUrl = /^https?:\/\/\S+$/i.test(found);
+      open.hidden = !isUrl; if (isUrl) open.href = found;
+    }).catch(function (e) { UT.fail(rmsg, e); });
+  } });
+  UT.$('#rcopy').onclick = function () { UT.copy(found); };
+
+  var gurl = '';
+  UT.$('#gen').onclick = function () {
+    var text = UT.$('#txt').value.trim(), msg = UT.$('#gmsg');
+    UT.$('#gout').hidden = true; msg.className = 'status'; msg.textContent = '';
+    if (!text) { msg.textContent = 'Type some text or a web address first.'; return; }
+    UT.lib('qrcode').then(function () {
+      return new Promise(function (res, rej) {
+        QRCode.toDataURL(text, { width: +UT.$('#size').value, margin: 2, errorCorrectionLevel: UT.$('#ecc').value }, function (err, url) { err ? rej(err) : res(url); });
+      });
+    }).then(function (url) { gurl = url; UT.$('#gimg').src = url; UT.$('#gout').hidden = false; })
+      .catch(function (e) { UT.fail(msg, /too big|length/i.test(e.message || '') ? new Error('That text is too long for a QR code. Shorten it or lower the error correction.') : e); });
+  };
+  UT.$('#gdl').onclick = function () {
+    if (!gurl) return;
+    fetch(gurl).then(function (r) { return r.blob(); }).then(function (b) { UT.save(b, 'qr-code.png'); UT.toast('Downloaded'); });
+  };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image text boxes – Unique Tools</title>
+<meta name="description" content="Place text on a picture and get the exact positions.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+
+.stagewrap { text-align: center; }
+.stage { position: relative; display: inline-block; max-width: 100%; line-height: 0; border: 1.5px solid var(--line); background: #fff; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.stage img { display: block; max-width: 100%; height: auto; pointer-events: none; -webkit-user-drag: none; }
+.tb { position: absolute; border: 2px solid var(--brand); background: rgba(255,255,255,.72); cursor: move; touch-action: none; overflow: visible; color: var(--ink); }
+.tb.sel { border-color: #d92d20; background: rgba(255,255,255,.85); z-index: 2; }
+.tb > span { display: block; width: 100%; height: 100%; overflow: hidden; line-height: 1.2; padding: 1px 3px; box-sizing: border-box; pointer-events: none; text-align: left; font-family: var(--sans, inherit); }
+.hd { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; background: var(--brand); border: 2px solid #fff; border-radius: 5px; touch-action: none; display: none; }
+.hd::after { content: ""; position: absolute; inset: -14px; }
+.tb.sel .hd { display: block; }
+.hd[data-h=nw] { left: 0; top: 0; cursor: nwse-resize; } .hd[data-h=ne] { left: 100%; top: 0; cursor: nesw-resize; }
+.hd[data-h=sw] { left: 0; top: 100%; cursor: nesw-resize; } .hd[data-h=se] { left: 100%; top: 100%; cursor: nwse-resize; }
+.hd[data-h=n] { left: 50%; top: 0; cursor: ns-resize; } .hd[data-h=s] { left: 50%; top: 100%; cursor: ns-resize; }
+.hd[data-h=w] { left: 0; top: 50%; cursor: ew-resize; } .hd[data-h=e] { left: 100%; top: 50%; cursor: ew-resize; }
+.nudge { display: flex; flex-wrap: wrap; gap: 8px; }
+.list li.on { border-color: #d92d20; }
+.list .btn { flex: none; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 0 12px; }
+
+</style>
+</head>
+<body style="--cat:#0b8a67">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">Images · </span>Image text boxes</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">Image text boxes</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Choose a picture or paste its web address, add text boxes, drag them into place and copy their exact positions.</p>
+
+  <div id="start">
+    <label class="drop" id="drop">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+      <span class="drop-title">Choose a picture</span>
+      <span class="drop-hint">Drop it here or tap to pick one. JPG, PNG, GIF and WebP work.</span>
+      <input type="file" accept="image/*">
+    </label>
+    <section class="panel">
+      <div class="inline">
+        <div class="field"><label for="url">Or load a picture from a web address</label><input type="url" id="url" placeholder="https://example.com/photo.jpg" inputmode="url" autocomplete="off"></div>
+        <button class="btn" id="load" type="button">Load picture</button>
+      </div>
+      <div id="uerr" class="status" role="status" aria-live="polite" style="margin-top:10px"></div>
+    </section>
+  </div>
+
+  <div id="work" hidden>
+    <section class="panel" style="margin-top:16px">
+      <h2 class="panel-title">Place your text boxes</h2>
+      <p class="help" style="margin:0 0 12px">Drag a box to move it and drag its square handles to resize it. Tap a box to select it. The numbers below are in pixels of the original picture.</p>
+      <div class="stagewrap"><div class="stage" id="stage"><img id="pic" alt="Your picture with text boxes on it"><div id="layer"></div></div></div>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title" id="boxTitle">Box settings</h2>
+      <div class="field"><label for="text">Text</label><input type="text" id="text" value="Sample text" autocomplete="off"></div>
+      <div class="grid3">
+        <div class="field"><label for="fs">Font size</label><input type="number" id="fs" min="1" inputmode="numeric"></div>
+        <div class="field"><label for="bw">Width</label><input type="number" id="bw" min="1" inputmode="numeric"></div>
+        <div class="field"><label for="bh">Height</label><input type="number" id="bh" min="1" inputmode="numeric"></div>
+        <div class="field"><label for="bx">Left (x)</label><input type="number" id="bx" min="0" inputmode="numeric"></div>
+        <div class="field"><label for="by">Top (y)</label><input type="number" id="by" min="0" inputmode="numeric"></div>
+      </div>
+      <div class="field"><span class="label">Move the selected box</span>
+        <div class="nudge"><button class="btn quiet sm" type="button" data-n="l">Left</button><button class="btn quiet sm" type="button" data-n="r">Right</button><button class="btn quiet sm" type="button" data-n="u">Up</button><button class="btn quiet sm" type="button" data-n="d">Down</button></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" id="add" type="button">Add text box</button>
+        <button class="btn danger" id="del" type="button" disabled>Delete selected</button>
+        <button class="btn quiet" id="again" type="button">Choose another picture</button>
+      </div>
+      <p class="status" id="msg" role="status" aria-live="polite" style="margin-top:10px"></p>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">Boxes</h2>
+      <ul class="list" id="boxes"><li class="meta">No text boxes yet. Tap Add text box.</li></ul>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">Picture</h2>
+      <dl class="kv" id="info"></dl>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">Text boxes report</h2>
+      <pre class="out" id="report" aria-live="polite">No text boxes added</pre>
+      <div class="btn-row"><button class="btn primary" id="copy" type="button">Copy report</button></div>
+    </section>
+  </div>
+
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+
+(function () {
+  'use strict';
+  var $ = UT.$, pic = $('#pic'), stage = $('#stage'), layer = $('#layer'), msg = $('#msg');
+  var nw = 0, nh = 0, src = '', url = null, boxes = [], sel = null, uid = 0, drag = null;
+  var F = { text: $('#text'), fs: $('#fs'), bw: $('#bw'), bh: $('#bh'), bx: $('#bx'), by: $('#by') };
+
+  UT.drop($('#drop'), { accept: 'image/', onFiles: function (f) {
+    var u = URL.createObjectURL(f[0]); open(u, f[0].name, true, function () { $('#uerr').textContent = ''; });
+  } });
+  $('#load').onclick = function () {
+    var v = $('#url').value.trim(), e = $('#uerr');
+    if (!v) { UT.fail(e, new Error('Type or paste the web address of a picture, then tap Load picture.')); return; }
+    e.className = 'status'; e.textContent = 'Loading…';
+    open(v, v, false, function (ok) { if (!ok) UT.fail(e, new Error('That address did not load as a picture. Check it starts with https:// and points straight to an image file.')); else e.textContent = ''; });
+  };
+
+  function open(u, label, isBlob, done) {
+    var im = new Image();
+    im.onload = function () {
+      if (url) URL.revokeObjectURL(url);
+      url = isBlob ? u : null; src = label; nw = im.naturalWidth; nh = im.naturalHeight;
+      boxes = []; sel = null; uid = 0; pic.src = u;
+      $('#start').hidden = true; $('#work').hidden = false;
+      var h = Math.round(nh * 0.07);
+      F.bw.value = Math.round(nw * 0.3); F.bh.value = h; F.fs.value = Math.max(8, Math.round(h * 0.55));
+      info(); sync(); if (done) done(true);
+    };
+    im.onerror = function () { if (isBlob) URL.revokeObjectURL(u); if (done) done(false); else UT.toast('That file could not be opened as a picture.'); };
+    im.src = u;
+  }
+  pic.addEventListener('load', function () { render(); report(); });
+  window.addEventListener('resize', function () { if (nw) { render(); report(); } });
+
+  function k() { return stage.clientWidth / nw || 1; }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function minSize() { return Math.max(4, Math.round(10 / k())); }
+  function cur() { return boxes.filter(function (b) { return b.id === sel; })[0] || null; }
+  function fit(b) {
+    b.w = clamp(Math.round(b.w), 1, nw); b.h = clamp(Math.round(b.h), 1, nh);
+    b.x = clamp(Math.round(b.x), 0, nw - b.w); b.y = clamp(Math.round(b.y), 0, nh - b.h);
+  }
+
+  function info() {
+    var rows = [['Width', nw + ' px'], ['Height', nh + ' px'], ['Shown on screen', Math.round(stage.clientWidth) + ' × ' + Math.round(stage.clientHeight) + ' px'], ['Source', src]];
+    $('#info').innerHTML = rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + UT.esc(r[1]) + '</dd>'; }).join('');
+  }
+
+  function render() {
+    var s = k(); layer.innerHTML = '';
+    boxes.forEach(function (b) {
+      var d = document.createElement('div'); d.className = 'tb' + (b.id === sel ? ' sel' : ''); d.dataset.id = b.id;
+      d.style.left = b.x / nw * 100 + '%'; d.style.top = b.y / nh * 100 + '%'; d.style.width = b.w / nw * 100 + '%'; d.style.height = b.h / nh * 100 + '%';
+      d.style.fontSize = b.fs * s + 'px';
+      var t = document.createElement('span'); t.textContent = b.text; d.appendChild(t);
+      ['nw', 'n', 'ne', 'w', 'e', 'sw', 's', 'se'].forEach(function (h) { var i = document.createElement('i'); i.className = 'hd'; i.dataset.h = h; d.appendChild(i); });
+      layer.appendChild(d);
+    });
+    var cs = $('#info').children; if (cs.length > 5) cs[5].textContent = Math.round(stage.clientWidth) + ' × ' + Math.round(stage.clientHeight) + ' px';
+  }
+
+  function fields() {
+    var b = cur();
+    $('#boxTitle').textContent = b ? 'Box ' + (boxes.indexOf(b) + 1) + ' settings' : 'Box settings';
+    $('#del').disabled = !b; $('#add').textContent = 'Add text box';
+    if (!b) return;
+    F.text.value = b.text; F.fs.value = b.fs; F.bw.value = b.w; F.bh.value = b.h; F.bx.value = b.x; F.by.value = b.y;
+  }
+
+  function list() {
+    var ul = $('#boxes');
+    if (!boxes.length) { ul.innerHTML = '<li class="meta">No text boxes yet. Tap Add text box.</li>'; return; }
+    ul.innerHTML = '';
+    boxes.forEach(function (b, n) {
+      var li = document.createElement('li'); if (b.id === sel) li.className = 'on';
+      var g = document.createElement('span'); g.className = 'grow'; g.textContent = (n + 1) + '. ' + b.text;
+      var s = document.createElement('button'); s.type = 'button'; s.className = 'btn quiet sm'; s.textContent = b.id === sel ? 'Selected' : 'Select';
+      s.setAttribute('aria-label', 'Select box ' + (n + 1)); s.onclick = function () { sel = b.id; sync(); };
+      var x = document.createElement('button'); x.type = 'button'; x.className = 'btn danger sm'; x.textContent = 'Delete'; x.setAttribute('aria-label', 'Delete box ' + (n + 1));
+      x.onclick = function () { boxes.splice(n, 1); if (sel === b.id) sel = null; sync(); };
+      li.appendChild(g); li.appendChild(s); li.appendChild(x); ul.appendChild(li);
+    });
+  }
+
+  function report() {
+    var el = $('#report');
+    if (!boxes.length) { el.textContent = 'No text boxes added'; return; }
+    var s = k(), t = 'Text boxes report (' + boxes.length + ' total):\n\n';
+    boxes.forEach(function (b, n) {
+      var dx = Math.round(b.x * s), dy = Math.round(b.y * s), dw = Math.round(b.w * s), dh = Math.round(b.h * s);
+      t += 'Box ' + (n + 1) + ':\nText: "' + b.text + '"\nFont size: ' + b.fs + ' px (original picture)\n' +
+        'On-screen position: (' + dx + ', ' + dy + ')\nOn-screen size: ' + dw + ' × ' + dh + ' px\n' +
+        'Original position: (' + b.x + ', ' + b.y + ')\nOriginal size: ' + b.w + ' × ' + b.h + ' px\n' +
+        'Bounds: X=' + b.x + '-' + (b.x + b.w) + ', Y=' + b.y + '-' + (b.y + b.h) + '\n\n';
+    });
+    el.textContent = t.replace(/\n+$/, '\n');
+  }
+
+  function sync() { render(); fields(); list(); report(); }
+
+  /* Pointer interaction */
+  function pt(e) { var r = stage.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * nw, y: (e.clientY - r.top) / r.height * nh }; }
+  stage.addEventListener('pointerdown', function (e) {
+    if (e.button > 0) return;
+    var tb = e.target.closest && e.target.closest('.tb');
+    if (!tb) { if (sel !== null) { sel = null; sync(); } return; }
+    var id = +tb.dataset.id, b = boxes.filter(function (x) { return x.id === id; })[0], p = pt(e);
+    if (sel !== id) { sel = id; fields(); list(); layer.querySelectorAll('.tb').forEach(function (n) { n.classList.toggle('sel', +n.dataset.id === id); }); }
+    var h = e.target.dataset && e.target.dataset.h;
+    drag = { b: b, h: h || null, ox: p.x - b.x, oy: p.y - b.y, s: { x: b.x, y: b.y, w: b.w, h: b.h } };
+    stage.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  stage.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    var b = drag.b, p = pt(e), m = minSize();
+    if (!drag.h) { b.x = clamp(p.x - drag.ox, 0, nw - b.w); b.y = clamp(p.y - drag.oy, 0, nh - b.h); }
+    else {
+      var h = drag.h, s = drag.s, L = s.x, R = s.x + s.w, T = s.y, B = s.y + s.h;
+      if (h.indexOf('w') > -1) L = clamp(p.x, 0, R - m);
+      if (h.indexOf('e') > -1) R = clamp(p.x, L + m, nw);
+      if (h.indexOf('n') > -1) T = clamp(p.y, 0, B - m);
+      if (h.indexOf('s') > -1) B = clamp(p.y, T + m, nh);
+      b.x = L; b.y = T; b.w = R - L; b.h = B - T;
+    }
+    var d = layer.querySelector('[data-id="' + b.id + '"]');
+    if (d) { d.style.left = b.x / nw * 100 + '%'; d.style.top = b.y / nh * 100 + '%'; d.style.width = b.w / nw * 100 + '%'; d.style.height = b.h / nh * 100 + '%'; }
+    F.bw.value = Math.round(b.w); F.bh.value = Math.round(b.h); F.bx.value = Math.round(b.x); F.by.value = Math.round(b.y);
+    report();
+  });
+  function end() { if (!drag) return; fit(drag.b); drag = null; sync(); }
+  stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
+
+  /* Fields edit the selected box live */
+  function edit() {
+    var b = cur(); if (!b) return;
+    var n = function (el, d) { var v = parseFloat(el.value); return isFinite(v) ? v : d; };
+    b.text = F.text.value || 'Text'; b.fs = Math.max(1, Math.round(n(F.fs, b.fs)));
+    b.w = n(F.bw, b.w); b.h = n(F.bh, b.h); b.x = n(F.bx, b.x); b.y = n(F.by, b.y);
+    fit(b); render(); list(); report();
+  }
+  Object.keys(F).forEach(function (key) { F[key].addEventListener('input', edit); });
+
+  UT.$$('[data-n]').forEach(function (btn) {
+    btn.onclick = function () {
+      var b = cur(); if (!b) { msg.textContent = 'Select a box first, then use these buttons to move it.'; return; }
+      var st = Math.max(1, Math.round(nw * 0.005)), d = btn.dataset.n;
+      if (d === 'l') b.x -= st; if (d === 'r') b.x += st; if (d === 'u') b.y -= st; if (d === 'd') b.y += st;
+      fit(b); sync();
+    };
+  });
+
+  $('#add').onclick = function () {
+    var n = function (el, d) { var v = parseFloat(el.value); return isFinite(v) && v > 0 ? v : d; };
+    var off = (boxes.length % 10) * Math.max(4, Math.round(nw * 0.015)), pad = Math.round(nw * 0.02);
+    var b = { id: ++uid, text: F.text.value || 'Text box', fs: Math.round(n(F.fs, 14)), w: n(F.bw, 100), h: n(F.bh, 30), x: pad + off, y: pad + off };
+    fit(b); boxes.push(b); sel = b.id; msg.textContent = 'Box ' + boxes.length + ' added. Drag it into place.'; sync();
+  };
+  $('#del').onclick = function () {
+    var b = cur(); if (!b) return;
+    boxes.splice(boxes.indexOf(b), 1); sel = null; msg.textContent = 'Box deleted.'; sync();
+  };
+  $('#copy').onclick = function () {
+    if (!boxes.length) { msg.textContent = 'There is nothing to copy yet. Add a text box first.'; return; }
+    UT.copy($('#report').textContent, 'Copied');
+  };
+  $('#again').onclick = function () {
+    if (url) URL.revokeObjectURL(url); url = null; boxes = []; sel = null; pic.removeAttribute('src');
+    $('#work').hidden = true; $('#start').hidden = false; $('#uerr').textContent = '';
+  };
+})();
+
+</script>
+</body>
+</html>

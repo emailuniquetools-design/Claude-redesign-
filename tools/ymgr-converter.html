@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YMGR file converter – Unique Tools</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        .drop-area {
+            border: 2px dashed #3b82f6;
+            transition: all 0.3s ease;
+        }
+        .drop-area.highlight {
+            border-color: #10b981;
+            background-color: #ecfdf5;
+        }
+        .data-table {
+            max-height: 500px;
+            overflow-y: auto;
+            overflow-x: auto;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: block;
+        }
+        .data-table table {
+            width: 100%;
+            display: block;
+        }
+        .data-table thead,
+        .data-table tbody {
+            display: block;
+            width: 100%;
+        }
+        th {
+            background-color: #f8fafc;
+            position: sticky;
+            top: 0;
+        }
+        tr:hover {
+            background-color: #f0f9ff !important;
+        }
+        .btn-primary {
+            background-color: #3b82f6;
+            transition: all 0.2s;
+        }
+        .btn-primary:hover {
+            background-color: #2563eb;
+            transform: translateY(-1px);
+        }
+        .btn-success {
+            background-color: #10b981;
+            transition: all 0.2s;
+        }
+        .btn-success:hover {
+            background-color: #059669;
+            transform: translateY(-1px);
+        }
+        .paste-area {
+            min-height: 150px;
+            border: 1px solid #d1d5db;
+        }
+        .file-info {
+            transition: all 0.3s ease;
+        }
+        @media (max-width: 640px) {
+            .flex-col-mobile {
+                flex-direction: column;
+            }
+            .w-full-mobile {
+                width: 100% !important;
+            }
+        }
+    </style>
+<meta name="description" content="Open YMGR files and convert them to Excel."><meta name="theme-color" content="#2b4eff"><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap"><link rel="stylesheet" href="../assets/ut.css"></head>
+<body class="ut-tool ut-light ut-tool-ymgr-converter bg-gray-50 min-h-screen"><header class="ut-bar" style="--ut-cat:#4a5568"><a class="ut-home" href="../" aria-label="All Unique Tools"><svg class="ut-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="ut-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a><div class="ut-here"><i></i><span><span class="ut-cat">Files and data · </span>YMGR file converter</span></div></header>
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <div class="bg-white rounded-xl shadow-md overflow-hidden p-6">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl font-bold text-gray-800 mb-2">YMGR File Converter</h1>
+                <p class="text-gray-600">Upload or paste YMGR files and convert to Excel format</p>
+            </div>
+
+            <div class="flex flex-col-mobile gap-6 mb-8">
+                <!-- File Upload Section -->
+                <div class="w-full-mobile w-1/2">
+                    <div class="drop-area rounded-lg p-6 text-center cursor-pointer mb-4" id="dropArea" role="region" aria-label="File drop area" tabindex="0">
+                        <div class="flex flex-col items-center justify-center py-8">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-blue-500 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                            </svg>
+                            <p class="text-lg font-medium text-gray-700 mb-1">Drag & drop YMGR file here</p>
+                            <p class="text-sm text-gray-500">or</p>
+                            <label for="fileInput" class="mt-3 px-4 py-2 btn-primary text-white rounded-md cursor-pointer">
+                                Select File
+                            </label>
+                            <input type="file" id="fileInput" class="hidden" accept=".ymgr,.txt" multiple>
+                        </div>
+                    </div>
+                    <div id="fileInfo" class="file-info hidden bg-blue-50 text-blue-800 rounded-md p-3 text-sm"></div>
+                </div>
+
+                <!-- Paste Section -->
+                <div class="w-full-mobile w-1/2">
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <h3 class="font-medium text-gray-700 mb-2">Or paste YMGR content:</h3>
+                        <textarea id="pasteArea" class="paste-area w-full p-3 rounded-md bg-white" placeholder="Paste YMGR file content here..." aria-label="Paste YMGR content"></textarea>
+                        <button id="parsePasted" class="mt-3 w-full btn-success text-white py-2 rounded-md">
+                            Parse Pasted Content
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Data Display Section -->
+            <div id="dataSection" class="hidden">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-semibold text-gray-800">Converted Data</h2>
+                    <button id="downloadBtn" class="flex items-center gap-2 px-4 py-2 btn-success text-white rounded-md">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        Download Excel
+                    </button>
+                </div>
+                <div class="data-table border rounded-lg overflow-hidden">
+                    <table id="dataTable" class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr id="tableHeader"></tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200" id="tableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Instructions Section -->
+            <div class="mt-8 bg-blue-50 rounded-lg p-4">
+                <h3 class="font-medium text-blue-800 mb-2">How to use:</h3>
+                <ol class="list-decimal list-inside text-sm text-blue-900 space-y-1">
+                    <li>Drag and drop a YMGR file or click "Select File" to upload (supports .ymgr or .txt files)</li>
+                    <li>Alternatively, paste YMGR content directly into the text area</li>
+                    <li>View the parsed data in the table</li>
+                    <li>Click "Download Excel" to save as XLSX file</li>
+                </ol>
+                <div class="mt-4">
+                    <p class="text-sm text-blue-900">Expected YMGR format: <code>Folder#key1#value1%key2#value2</code></p>
+                    <a href="data:text/plain;charset=utf-8,Folder%23name%23John%25age%2325%25city%23New%20York%0AFolder%23name%23Jane%25age%2330%25city%23London" download="sample.ymgr" class="text-blue-600 hover:underline">Download sample YMGR file</a>
+                </div>
+            </div>
+
+            <!-- Loading Spinner -->
+            <div id="loading" class="hidden fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center">
+                <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const dropArea = document.getElementById('dropArea');
+            const fileInput = document.getElementById('fileInput');
+            const fileInfo = document.getElementById('fileInfo');
+            const pasteArea = document.getElementById('pasteArea');
+            const parsePasted = document.getElementById('parsePasted');
+            const dataSection = document.getElementById('dataSection');
+            const tableHeader = document.getElementById('tableHeader');
+            const tableBody = document.getElementById('tableBody');
+            const downloadBtn = document.getElementById('downloadBtn');
+            const loading = document.getElementById('loading');
+            
+            let parsedData = [];
+
+            // Prevent default drag behaviors
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropArea.addEventListener(eventName, preventDefaults, false);
+                document.body.addEventListener(eventName, preventDefaults, false);
+            });
+
+            // Highlight drop area
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropArea.addEventListener(eventName, highlight, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropArea.addEventListener(eventName, unhighlight, false);
+            });
+
+            // Handle dropped files
+            dropArea.addEventListener('drop', handleDrop, false);
+
+            // Handle file selection
+            fileInput.addEventListener('change', handleFiles);
+
+            // Handle keyboard interaction for drop area
+            dropArea.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    fileInput.click();
+                }
+            });
+
+            // Handle paste content
+            parsePasted.addEventListener('click', handlePaste);
+
+            // Handle download
+            downloadBtn.addEventListener('click', downloadExcel);
+
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            function highlight() {
+                dropArea.classList.add('highlight');
+            }
+
+            function unhighlight() {
+                dropArea.classList.remove('highlight');
+            }
+
+            function handleDrop(e) {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                handleFiles({ target: { files } });
+            }
+
+            function handleFiles(e) {
+                const files = e.target.files;
+                if (files.length) {
+                    Array.from(files).forEach(file => {
+                        // Validate file type
+                        if (!file.name.match(/\.(ymgr|txt)$/i)) {
+                            alert(`Skipping ${file.name}: Please upload a .ymgr or .txt file`);
+                            return;
+                        }
+                        // Validate file size (max 5MB)
+                        if (file.size > 5 * 1024 * 1024) {
+                            alert(`Skipping ${file.name}: File is too large. Maximum size is 5MB.`);
+                            return;
+                        }
+                        displayFileInfo(file);
+                        const reader = new FileReader();
+                        reader.onload = function(e) {
+                            const content = e.target.result;
+                            parseYMGR(content, file.name);
+                        };
+                        reader.onerror = function(e) {
+                            alert(`Error reading file ${file.name}: ${e.target.error.message}`);
+                        };
+                        reader.readAsText(file);
+                    });
+                }
+            }
+
+            function displayFileInfo(file) {
+                fileInfo.classList.remove('hidden');
+                const fileItem = document.createElement('div');
+                fileItem.className = 'flex items-center justify-between mb-2';
+                fileItem.innerHTML = `
+                    <div>
+                        <span class="font-medium">${file.name}</span>
+                        <span class="text-blue-600 ml-2">(${(file.size / 1024).toFixed(2)} KB)</span>
+                    </div>
+                    <button class="clearFile text-blue-600 hover:text-blue-800" data-file="${file.name}">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                `;
+                fileInfo.appendChild(fileItem);
+                
+                fileItem.querySelector('.clearFile').addEventListener('click', function() {
+                    fileItem.remove();
+                    if (!fileInfo.children.length) {
+                        fileInfo.classList.add('hidden');
+                        dataSection.classList.add('hidden');
+                    }
+                });
+            }
+
+            function handlePaste() {
+                const content = pasteArea.value.trim();
+                if (!content) {
+                    alert('Please paste YMGR content first');
+                    return;
+                }
+                // Basic sanitization
+                const sanitizedContent = content.replace(/<[^>]+>/g, '');
+                parseYMGR(sanitizedContent, 'pasted content');
+            }
+
+            function parseYMGR(content, source) {
+                try {
+                    loading.classList.remove('hidden');
+                    parsedData = [];
+                    tableHeader.innerHTML = '';
+                    tableBody.innerHTML = '';
+                    const headers = new Set();
+                    let skippedRecords = 0;
+
+                    // Normalize line endings and split by Folder#
+                    const normalizedContent = content.replace(/\r\n|\r|\n/g, '\n');
+                    const records = normalizedContent.split('Folder#').filter(r => r.trim());
+                    
+                    console.log(`Source: ${source} | Found ${records.length} records`);
+
+                    if (records.length === 0) {
+                        throw new Error('No valid records found in the file.');
+                    }
+
+                    records.forEach((record, index) => {
+                        const row = {};
+                        const fullRecord = 'Folder#' + record.trim();
+                        const parts = fullRecord.split('%').filter(p => p.trim());
+                        
+                        console.log(`Record ${index + 1}: ${fullRecord.substring(0, 50)}${fullRecord.length > 50 ? '...' : ''}`);
+
+                        // Check if the record contains at least one valid key-value pair
+                        let hasValidPair = false;
+                        parts.forEach((part, partIndex) => {
+                            const pair = part.split('#');
+                            if (pair.length >= 2) {
+                                const key = pair[0].trim();
+                                const value = pair.slice(1).join('#').trim(); // Handle values containing '#'
+                                if (key) {
+                                    row[key] = value || '';
+                                    headers.add(key);
+                                    hasValidPair = true;
+                                } else {
+                                    console.warn(`Skipping part ${partIndex} in record ${index + 1}: No valid key in "${part}"`);
+                                }
+                            } else {
+                                console.warn(`Skipping part ${partIndex} in record ${index + 1}: Invalid format "${part}"`);
+                            }
+                        });
+
+                        // Include the row even if it has no valid pairs to ensure all records are counted
+                        parsedData.push(row);
+                        if (!hasValidPair) {
+                            skippedRecords++;
+                            console.warn(`Record ${index + 1} has no valid key-value pairs`);
+                        }
+                    });
+
+                    console.log(`Parsed ${parsedData.length} rows (${skippedRecords} records had no valid key-value pairs)`);
+                    console.log(`Headers: ${Array.from(headers)}`);
+
+                    if (parsedData.length === 0) {
+                        throw new Error('No valid data could be parsed from the file.');
+                    }
+
+                    displayData(Array.from(headers), parsedData);
+                    dataSection.classList.remove('hidden');
+                    
+                    if (skippedRecords > 0) {
+                        alert(`Parsed ${parsedData.length} records, but ${skippedRecords} had no valid key-value pairs. Check the console for details.`);
+                    }
+                    
+                } catch (error) {
+                    console.error(`Error parsing YMGR from ${source}:`, error);
+                    alert(`Error parsing YMGR from ${source}: ${error.message}`);
+                } finally {
+                    loading.classList.add('hidden');
+                }
+            }
+
+            function displayData(headers, data) {
+                tableHeader.innerHTML = '';
+                tableBody.innerHTML = '';
+                
+                // Add headers
+                headers.forEach(header => {
+                    const th = document.createElement('th');
+                    th.className = 'px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider';
+                    th.textContent = header;
+                    tableHeader.appendChild(th);
+                });
+                
+                // Add rows
+                data.forEach((row, rowIndex) => {
+                    const tr = document.createElement('tr');
+                    tr.className = rowIndex % 2 === 0 ? 'bg-white' : 'bg-gray-50';
+                    
+                    headers.forEach(header => {
+                        const td = document.createElement('td');
+                        td.className = 'px-6 py-4 whitespace-nowrap text-sm text-gray-900';
+                        td.textContent = row[header] || '';
+                        tr.appendChild(td);
+                    });
+                    
+                    tableBody.appendChild(tr);
+                });
+                
+                console.log(`Displayed ${data.length} rows in table`);
+            }
+
+            function downloadExcel() {
+                if (parsedData.length === 0) {
+                    alert('No data available to download. Please upload or paste a valid YMGR file.');
+                    return;
+                }
+                
+                try {
+                    loading.classList.remove('hidden');
+                    const ws = XLSX.utils.json_to_sheet(parsedData);
+                    const wb = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(wb, ws, "YMGR Data");
+                    const date = new Date();
+                    const timestamp = `${date.getFullYear()}${(date.getMonth()+1).toString().padStart(2, '0')}${date.getDate().toString().padStart(2, '0')}_${date.getHours().toString().padStart(2, '0')}${date.getMinutes().toString().padStart(2, '0')}`;
+                    XLSX.writeFile(wb, `ymgr_data_${timestamp}.xlsx`);
+                } catch (error) {
+                    console.error('Error generating Excel:', error);
+                    alert(`Failed to generate Excel file: ${error.message}`);
+                } finally {
+                    loading.classList.add('hidden');
+                }
+            }
+        });
+    </script>
+</body>
+</html>

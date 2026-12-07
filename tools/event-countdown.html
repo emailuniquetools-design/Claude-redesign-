@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Event countdown – Unique Tools</title>
+<meta name="description" content="Count down to a date and time you choose.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body style="--cat:#c42b86">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">Time and numbers · </span>Event countdown</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">Event countdown</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Pick a date and time and watch the days, hours, minutes and seconds tick down. Your event is remembered in this browser.</p>
+
+  <section class="panel" id="setup">
+    <div class="field"><label for="name">Event name (optional)</label><input type="text" id="name" maxlength="80" placeholder="Birthday, launch, trip" autocomplete="off"></div>
+    <div class="inline">
+      <div class="field"><label for="d">Date</label><input type="date" id="d"></div>
+      <div class="field"><label for="t">Time</label><input type="time" id="t"></div>
+    </div>
+    <div id="err" class="error" hidden role="alert" style="margin-top:12px"></div>
+    <div class="btn-row"><button type="button" class="btn primary" id="start">Start countdown</button></div>
+  </section>
+
+  <section class="panel" id="show" hidden>
+    <h2 class="panel-title" id="title" aria-live="polite"></h2>
+    <div class="status" id="when"></div>
+    <div class="units" id="units" role="timer" aria-live="off" style="margin-top:12px"></div>
+    <div class="result" id="past" hidden style="margin-top:12px"></div>
+    <div class="btn-row"><button type="button" class="btn quiet" id="edit">Set a new event</button></div>
+  </section>
+</main>
+
+<script src="../assets/kit.js"></script>
+<style>
+.units { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.u { background: var(--sunk); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 4px; text-align: center; min-width: 0; }
+.u b { display: block; font: 700 clamp(26px, 8vw, 48px)/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.u span { font-size: 13.5px; color: var(--muted); }
+</style>
+<script>
+(function () {
+  'use strict';
+  var KEY = 'ut-event-countdown', target = null, name = '', timer = null;
+  var $ = UT.$, d = $('#d'), t = $('#t'), nm = $('#name'), err = $('#err');
+  var pad = function (n) { return String(n).padStart(2, '0'); };
+
+  function store(v) { try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch (e) {} }
+  function load() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+
+  function defaults() {
+    var n = new Date(), tm = new Date(n.getTime() + 864e5);
+    d.value = tm.getFullYear() + '-' + pad(tm.getMonth() + 1) + '-' + pad(tm.getDate());
+    t.value = pad(n.getHours()) + ':' + pad(n.getMinutes());
+  }
+  /* Split a millisecond gap into days, hours, minutes, seconds. */
+  function parts(ms) {
+    var s = Math.floor(ms / 1000);
+    return [Math.floor(s / 86400), Math.floor(s % 86400 / 3600), Math.floor(s % 3600 / 60), s % 60];
+  }
+  window.__parts = parts;
+
+  function render() {
+    var ms = target - Date.now(), past = ms < 0, p = parts(Math.abs(ms));
+    $('#units').innerHTML = ['Days', 'Hours', 'Minutes', 'Seconds'].map(function (l, i) {
+      return '<div class="u"><b>' + (i ? pad(p[i]) : p[i]) + '</b><span>' + l + '</span></div>';
+    }).join('');
+    var pe = $('#past');
+    pe.hidden = !past;
+    if (past) pe.textContent = 'This event has already happened. The numbers above show how long ago it was.';
+    $('#title').textContent = past ? (name || 'Your event') + ' has passed' : 'Counting down to ' + (name || 'your event');
+  }
+  function begin(tg, nme) {
+    target = tg; name = nme;
+    $('#setup').hidden = true; $('#show').hidden = false;
+    $('#when').textContent = new Date(tg).toLocaleString([], { dateStyle: 'full', timeStyle: 'short' });
+    clearInterval(timer); render(); timer = setInterval(render, 1000);
+  }
+  $('#start').onclick = function () {
+    err.hidden = true;
+    if (!d.value || !t.value) { UT.fail(err, 'Choose both a date and a time to start the countdown.'); return; }
+    var tg = new Date(d.value + 'T' + t.value).getTime();
+    if (isNaN(tg)) { UT.fail(err, 'That date or time is not valid. Check it and try again.'); return; }
+    store({ ts: tg, name: nm.value.trim() });
+    begin(tg, nm.value.trim());
+  };
+  $('#edit').onclick = function () {
+    clearInterval(timer); store(null);
+    $('#show').hidden = true; $('#setup').hidden = false; nm.value = ''; defaults();
+  };
+
+  defaults();
+  var saved = load();
+  if (saved && typeof saved.ts === 'number' && isFinite(saved.ts)) { nm.value = saved.name || ''; begin(saved.ts, saved.name || ''); }
+})();
+</script>
+</body>
+</html>

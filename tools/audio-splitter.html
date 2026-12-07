@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audio player and splitter – Unique Tools</title>
+<meta name="description" content="Play a track and cut it into pieces.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+
+.wf { position: relative; height: 150px; background: var(--sunk); border: 1.5px solid var(--line); border-radius: 12px; overflow: hidden; touch-action: pan-y; cursor: pointer; }
+.wf canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.wf .ph { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--bad); pointer-events: none; }
+.ticks { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); margin: 4px 2px 0; }
+.tbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tbar .btn { min-height: 44px; padding: 0 14px; }
+.tbar .time { font: 600 15px var(--mono); margin-left: auto; }
+.seglist { display: grid; gap: 10px; margin-top: 12px; }
+.seg-item { border: 1.5px solid var(--line); border-radius: 12px; padding: 12px; background: var(--sunk); display: grid; gap: 10px; }
+.seg-item b { font-family: var(--display); }
+.seg-item .meta { color: var(--muted); font-size: 14px; }
+.seg-item .btn-row { margin: 0; }
+@media (max-width: 520px) { .seg-item .btn-row .btn { flex: 1 1 calc(50% - 5px); } }
+
+</style>
+</head>
+<body style="--cat:#7a4bd4">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">Audio · </span>Audio player and splitter</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">Audio player and splitter</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Choose an audio file, play it, mark where to cut, and download each piece.</p>
+
+  <label class="drop" id="drop">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+    <span class="drop-title">Choose an audio file</span>
+    <span class="drop-hint">MP3, WAV, M4A and more. Drop it here or tap to browse.</span>
+    <input type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac">
+  </label>
+
+  <section class="panel" id="ui" hidden style="margin-top:16px">
+    <p id="fname" style="margin:0 0 12px;font-weight:600;word-break:break-word"></p>
+    <div class="tbar">
+      <button class="btn primary" id="play" type="button">Play</button>
+      <button class="btn quiet" id="b5" type="button" aria-label="Back 5 seconds">-5s</button>
+      <button class="btn quiet" id="b1" type="button" aria-label="Back 1 second">-1s</button>
+      <button class="btn quiet" id="f1" type="button" aria-label="Forward 1 second">+1s</button>
+      <button class="btn quiet" id="f5" type="button" aria-label="Forward 5 seconds">+5s</button>
+      <span class="time" aria-live="off"><span id="cur">0:00</span> / <span id="dur">0:00</span></span>
+    </div>
+
+    <div class="wf" id="wf" style="margin-top:14px" aria-label="Waveform. Tap to jump to that point.">
+      <canvas id="wave"></canvas><div class="ph" id="ph"></div>
+    </div>
+    <div class="ticks" id="ticks" aria-hidden="true"></div>
+
+    <div class="field" style="margin-top:12px">
+      <label for="scrub">Position</label>
+      <input type="range" id="scrub" min="0" max="1000" value="0">
+    </div>
+
+    <div class="tbar">
+      <span class="label">Zoom</span>
+      <button class="btn quiet" id="zin" type="button" aria-label="Zoom in">Zoom in</button>
+      <button class="btn quiet" id="zout" type="button" aria-label="Zoom out">Zoom out</button>
+      <button class="btn quiet" id="zreset" type="button">Show all</button>
+    </div>
+    <div class="field" id="panField" style="margin-top:12px" hidden>
+      <label for="pan">Move the zoomed view</label>
+      <input type="range" id="pan" min="0" max="1000" value="0">
+    </div>
+    <p class="help" style="margin:8px 0 0;color:var(--muted);font-size:13.5px">On a computer you can also scroll over the waveform to zoom, hold Shift and scroll to move, and double-click to show everything.</p>
+  </section>
+
+  <section class="panel" id="splitPanel" hidden>
+    <h2 class="panel-title">Cut into pieces</h2>
+    <p class="status" style="margin:0 0 4px">Play or move to the point where a cut should go, then add it. Each piece downloads as a WAV file.</p>
+    <p class="status" id="msg" role="status" aria-live="polite"></p>
+    <div class="btn-row" style="margin-top:8px">
+      <button class="btn primary" id="addSplit" type="button">Add cut at current time</button>
+      <button class="btn" id="dlAll" type="button">Download all pieces</button>
+    </div>
+    <div class="seglist" id="segs"></div>
+  </section>
+
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = UT.$, audio = new Audio(), url = null, buffer = null, waveData = [], splits = [], baseName = 'audio';
+  var viewStart = 0, viewDur = 0, stopAt = null, dragging = false;
+  var wf = $('#wf'), cv = $('#wave'), ph = $('#ph'), ticks = $('#ticks'), scrub = $('#scrub'), pan = $('#pan');
+  var playBtn = $('#play'), msg = $('#msg');
+  audio.preload = 'auto';
+
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function fmt(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  function fmtP(s) { var m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); }
+  function dur() { return (buffer && buffer.duration) || audio.duration || 0; }
+  function say(t, bad) { if (bad) UT.fail(msg, t); else { msg.className = 'status'; msg.textContent = t; } }
+
+  UT.drop($('#drop'), { accept: ['audio/', '.mp3', '.wav', '.m4a', '.ogg', '.flac', '.aac'], onFiles: function (f) { load(f[0]); } });
+
+  function load(f) {
+    audio.pause(); playBtn.textContent = 'Play'; stopAt = null;
+    if (url) URL.revokeObjectURL(url);
+    url = URL.createObjectURL(f); audio.src = url; audio.load();
+    baseName = f.name.replace(/\.[^.]+$/, '') || 'audio';
+    $('#fname').textContent = f.name + ' (' + UT.bytes(f.size) + ')';
+    buffer = null; waveData = []; splits = []; viewStart = 0; viewDur = 0;
+    $('#ui').hidden = false; $('#splitPanel').hidden = false;
+    say('Reading the audio…'); renderSegs(); redraw();
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) { say('This browser cannot draw the waveform or cut files. You can still play the track.', true); return; }
+    UT.read(f).then(function (ab) {
+      var ctx = new Ctx();
+      return new Promise(function (res, rej) { ctx.decodeAudioData(ab, res, rej); }).then(function (b) { ctx.close(); return b; }, function (e) { ctx.close(); throw e; });
+    }).then(function (b) {
+      buffer = b; buildWave(b); viewStart = 0; viewDur = b.duration;
+      say('Ready. Add cuts wherever you like.'); redraw(); renderSegs();
+    }).catch(function () { say('This file could not be read for cutting. Try an MP3, WAV or M4A file that plays normally.', true); });
+  }
+
+  function buildWave(b) {
+    var n = 2400, ch = b.getChannelData(0), len = ch.length, block = Math.max(1, Math.floor(len / n)), mx = 1e-6;
+    waveData = new Array(n);
+    for (var i = 0; i < n; i++) {
+      var s = i * block, e = Math.min(s + block, len), sum = 0;
+      for (var j = s; j < e; j++) sum += Math.abs(ch[j]);
+      waveData[i] = sum / (e - s || 1); if (waveData[i] > mx) mx = waveData[i];
+    }
+    for (i = 0; i < n; i++) waveData[i] /= mx;
+  }
+
+  audio.addEventListener('loadedmetadata', function () { if (!viewDur) viewDur = dur(); $('#dur').textContent = fmt(dur()); redraw(); });
+  audio.addEventListener('timeupdate', function () {
+    if (stopAt !== null && audio.currentTime >= stopAt) { audio.pause(); audio.currentTime = stopAt; stopAt = null; }
+    update();
+  });
+  audio.addEventListener('pause', function () { playBtn.textContent = 'Play'; });
+  audio.addEventListener('play', function () { playBtn.textContent = 'Pause'; });
+  audio.addEventListener('ended', function () { stopAt = null; playBtn.textContent = 'Play'; });
+  audio.addEventListener('error', function () { say('This file cannot be played in this browser. Try an MP3, WAV or M4A file.', true); });
+
+  playBtn.onclick = function () {
+    if (audio.paused) { stopAt = null; audio.play().catch(function () { say('Playback could not start. Tap Play again.', true); }); } else audio.pause();
+  };
+  function seekBy(d) { audio.currentTime = clamp(audio.currentTime + d, 0, dur()); update(); }
+  $('#b5').onclick = function () { seekBy(-5); }; $('#b1').onclick = function () { seekBy(-1); };
+  $('#f1').onclick = function () { seekBy(1); }; $('#f5').onclick = function () { seekBy(5); };
+
+  /* view and drawing */
+  function viewEnd() { return Math.min(viewStart + viewDur, dur()); }
+  function setView(start, d) {
+    var D = dur(); if (!D) return;
+    viewDur = clamp(d, Math.min(1, D), D); viewStart = clamp(start, 0, Math.max(0, D - viewDur)); redraw();
+  }
+  function zoomAt(t, factor) {
+    var ratio = (t - viewStart) / viewDur, nd = clamp(viewDur * factor, Math.min(1, dur()), dur());
+    setView(t - ratio * nd, nd);
+  }
+  $('#zin').onclick = function () { zoomAt(audio.currentTime, 0.5); };
+  $('#zout').onclick = function () { zoomAt(audio.currentTime, 2); };
+  $('#zreset').onclick = function () { setView(0, dur()); };
+  pan.oninput = function () { var D = dur(); setView((+pan.value / 1000) * Math.max(0, D - viewDur), viewDur); };
+
+  function redraw() { draw(); layoutTicks(); update(); }
+  function draw() {
+    var w = wf.clientWidth, h = wf.clientHeight, dpr = window.devicePixelRatio || 1;
+    cv.width = Math.max(1, Math.round(w * dpr)); cv.height = Math.max(1, Math.round(h * dpr));
+    var c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+    var D = dur(); if (!D || !viewDur) return;
+    var s = viewStart, e = viewEnd(), cs = getComputedStyle(document.body);
+    if (waveData.length) {
+      var si = clamp(Math.floor(s / D * waveData.length), 0, waveData.length - 1), ei = clamp(Math.ceil(e / D * waveData.length), 1, waveData.length), n = Math.max(1, ei - si);
+      var bw = w / n, mid = h / 2, maxH = h * 0.86;
+      c.fillStyle = '#1b2f9e';
+      for (var i = 0; i < n; i++) { var a = Math.max(2, waveData[si + i] * maxH); c.fillRect(i * bw, mid - a / 2, Math.max(1, bw * 0.85), a); }
+    }
+    c.fillStyle = '#e0a800';
+    splits.forEach(function (t) { if (t >= s && t <= e) c.fillRect((t - s) / viewDur * w - 1.5, 0, 3, h); });
+  }
+  function layoutTicks() {
+    ticks.innerHTML = '';
+    if (!dur() || !viewDur) return;
+    for (var i = 0; i <= 4; i++) { var sp = document.createElement('span'); sp.textContent = fmt(viewStart + viewDur * i / 4); ticks.appendChild(sp); }
+  }
+  function update() {
+    var D = dur(), t = audio.currentTime || 0;
+    $('#cur').textContent = fmt(t); $('#dur').textContent = fmt(D);
+    if (D && viewDur) ph.style.left = (clamp((t - viewStart) / viewDur, 0, 1) * wf.clientWidth - 1) + 'px';
+    if (!dragging) scrub.value = D ? Math.round(t / D * 1000) : 0;
+    var zoomed = D && viewDur < D - 0.01; $('#panField').hidden = !zoomed;
+    if (zoomed && !pan.matches(':active')) pan.value = Math.round(viewStart / Math.max(0.001, D - viewDur) * 1000);
+    if (waveData.length) draw();
+  }
+
+  scrub.oninput = function () { dragging = true; audio.currentTime = +scrub.value / 1000 * dur(); update(); dragging = false; };
+
+  function timeAt(x) { var r = wf.getBoundingClientRect(); return clamp(viewStart + clamp((x - r.left) / r.width, 0, 1) * viewDur, 0, dur()); }
+  wf.addEventListener('click', function (e) { if (!dur()) return; audio.currentTime = timeAt(e.clientX); update(); });
+  wf.addEventListener('dblclick', function () { setView(0, dur()); });
+  wf.addEventListener('wheel', function (e) {
+    if (!dur()) return; e.preventDefault();
+    if (e.shiftKey) setView(viewStart + Math.sign(e.deltaY || e.deltaX) * viewDur * 0.1, viewDur);
+    else zoomAt(timeAt(e.clientX), Math.exp(e.deltaY * 0.0015));
+  }, { passive: false });
+  new ResizeObserver(function () { if (!$('#ui').hidden) redraw(); }).observe(wf);
+
+  /* cuts and pieces */
+  function pieces() {
+    var out = [], D = dur(), s = 0;
+    splits.forEach(function (t) { out.push({ start: s, end: t, removable: t }); s = t; });
+    if (D > s) out.push({ start: s, end: D });
+    return out;
+  }
+  $('#addSplit').onclick = function () {
+    var D = dur(), t = audio.currentTime;
+    if (!D) { say('Choose an audio file first.', true); return; }
+    if (t < 0.5 || t > D - 0.5) { say('Move at least half a second away from the start or end of the track.', true); return; }
+    if (splits.some(function (x) { return Math.abs(x - t) < 0.6; })) { say('There is already a cut near this point. Move to a different spot.', true); return; }
+    splits.push(t); splits.sort(function (a, b) { return a - b; });
+    say('Cut added at ' + fmtP(t) + '.'); renderSegs(); draw();
+  };
+
+  function renderSegs() {
+    var box = $('#segs'); box.innerHTML = '';
+    if (!splits.length) { box.innerHTML = '<p class="status" style="margin:12px 0 0">No cuts yet. The whole track is one piece.</p>'; return; }
+    pieces().forEach(function (p, i) {
+      var d = document.createElement('div'); d.className = 'seg-item';
+      d.innerHTML = '<div><b>Piece ' + (i + 1) + '</b><div class="meta">' + fmtP(p.start) + ' to ' + fmtP(p.end) + ' (' + fmtP(p.end - p.start) + ' long)</div></div>' +
+        '<div class="btn-row"><button type="button" class="btn sm" data-a="play">Play</button><button type="button" class="btn sm" data-a="stop">Stop</button>' +
+        '<button type="button" class="btn sm" data-a="dl">Download</button>' +
+        (p.removable ? '<button type="button" class="btn sm danger" data-a="rm">Remove cut</button>' : '') + '</div>';
+      UT.$$('button', d).forEach(function (b) {
+        b.style.minHeight = '44px';
+        b.onclick = function () {
+          var a = b.dataset.a;
+          if (a === 'play') { audio.currentTime = p.start; stopAt = p.end; audio.play(); }
+          else if (a === 'stop') { audio.pause(); stopAt = null; }
+          else if (a === 'dl') { downloadPiece(p, i); UT.toast('Downloaded'); }
+          else if (a === 'rm') { splits.splice(splits.indexOf(p.removable), 1); renderSegs(); draw(); }
+        };
+      });
+      box.appendChild(d);
+    });
+  }
+
+  function toWav(buf, a, len) {
+    var ch = buf.numberOfChannels, sr = buf.sampleRate, ab = new ArrayBuffer(44 + len * ch * 2), dv = new DataView(ab);
+    function w(o, s) { for (var i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); }
+    w(0, 'RIFF'); dv.setUint32(4, 36 + len * ch * 2, true); w(8, 'WAVE'); w(12, 'fmt '); dv.setUint32(16, 16, true);
+    dv.setUint16(20, 1, true); dv.setUint16(22, ch, true); dv.setUint32(24, sr, true); dv.setUint32(28, sr * ch * 2, true);
+    dv.setUint16(32, ch * 2, true); dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, len * ch * 2, true);
+    var d = [], c, i, off = 44;
+    for (c = 0; c < ch; c++) d.push(buf.getChannelData(c));
+    for (i = 0; i < len; i++) for (c = 0; c < ch; c++) { var x = clamp(d[c][a + i] || 0, -1, 1); dv.setInt16(off, x < 0 ? x * 0x8000 : x * 0x7FFF, true); off += 2; }
+    return new Blob([ab], { type: 'audio/wav' });
+  }
+  function downloadPiece(p, i) {
+    if (!buffer) { say('The audio is still being read. Wait a moment and try again.', true); return; }
+    var sr = buffer.sampleRate, a = Math.floor(p.start * sr), b = Math.min(buffer.length, Math.floor(p.end * sr)), len = b - a;
+    if (len <= 0) { say('That piece is empty. Remove a cut and try again.', true); return; }
+    UT.save(toWav(buffer, a, len), baseName + '_piece_' + (i + 1) + '.wav');
+  }
+  $('#dlAll').onclick = function () {
+    if (!buffer) { say('The audio is still being read. Wait a moment and try again.', true); return; }
+    if (!splits.length) { say('Add at least one cut first, then download the pieces.', true); return; }
+    var list = pieces();
+    list.forEach(function (p, i) { setTimeout(function () { downloadPiece(p, i); }, i * 300); });
+    UT.toast('Downloading ' + list.length + ' files. Allow multiple downloads if your browser asks.');
+  };
+  renderSegs();
+})();
+</script>
+</body>
+</html>

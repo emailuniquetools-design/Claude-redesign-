@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contact – Unique Tools</title>
+
+<!-- Modern font -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+
+body{
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    background:linear-gradient(135deg,#f5f6f7,#e5e7eb);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:32px;
+    color:#111827;
+}
+
+.card{
+    width:100%;
+    max-width:520px;
+    background:#ffffff;
+    border-radius:24px;
+    padding:56px 48px;
+    box-shadow:
+        0 20px 40px rgba(0,0,0,.08),
+        0 2px 8px rgba(0,0,0,.04);
+}
+
+h1{
+    text-align:center;
+    font-size:2.4rem;
+    font-weight:700;
+    margin-bottom:12px;
+    letter-spacing:-0.03em;
+}
+
+.subtitle{
+    text-align:center;
+    font-size:1.05rem;
+    color:#6b7280;
+    line-height:1.6;
+    margin-bottom:42px;
+}
+
+.form-group{
+    margin-bottom:28px;
+}
+
+label{
+    display:block;
+    font-size:.85rem;
+    font-weight:600;
+    color:#374151;
+    margin-bottom:10px;
+    letter-spacing:.02em;
+}
+
+input,textarea{
+    width:100%;
+    padding:18px 20px;
+    border-radius:14px;
+    border:1.5px solid #e5e7eb;
+    font-size:16px;
+    font-family:inherit;
+    background:#f9fafb;
+    transition:.25s ease;
+}
+
+input::placeholder,
+textarea::placeholder{
+    color:#9ca3af;
+}
+
+input:focus,
+textarea:focus{
+    outline:none;
+    background:#fff;
+    border-color:#9ca3af;
+    box-shadow:0 0 0 4px rgba(0,0,0,.04);
+}
+
+textarea{
+    min-height:160px;
+    resize:vertical;
+}
+
+button{
+    width:100%;
+    padding:18px;
+    border:none;
+    border-radius:16px;
+    background:#111827;
+    color:#ffffff;
+    font-size:16px;
+    font-weight:600;
+    cursor:pointer;
+    transition:.3s ease;
+}
+
+button:hover:not(:disabled){
+    background:#1f2937;
+    transform:translateY(-1px);
+}
+
+button:disabled{
+    opacity:.6;
+    cursor:not-allowed;
+}
+
+.confirmation{
+    display:none;
+    text-align:center;
+    padding:40px 10px;
+}
+
+.confirmation.show{
+    display:block;
+}
+
+.check{
+    width:88px;
+    height:88px;
+    border-radius:50%;
+    background:#111827;
+    color:#ffffff;
+    font-size:48px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    margin:0 auto 24px;
+}
+
+.confirmation h2{
+    font-size:1.9rem;
+    font-weight:700;
+    margin-bottom:10px;
+}
+
+.confirmation p{
+    color:#6b7280;
+    font-size:1.05rem;
+    margin-bottom:28px;
+}
+
+.secondary{
+    background:#f3f4f6;
+    color:#111827;
+}
+
+.secondary:hover{
+    background:#e5e7eb;
+}
+</style>
+<meta name="theme-color" content="#2b4eff"><link rel="icon" href="./assets/favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap"><link rel="stylesheet" href="./assets/ut.css"></head>
+
+<body class="ut-tool ut-light ut-tool-contact"><header class="ut-bar" style="--ut-cat:#2b4eff"><a class="ut-home" href="./" aria-label="All Unique Tools"><svg class="ut-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="ut-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a><div class="ut-here"><i></i><span><span class="ut-cat"></span>Contact</span></div></header>
+
+<div class="card">
+
+<div id="contact-form">
+<h1>Get In Touch</h1>
+<p class="subtitle">
+We'd love to hear from you! Share your thoughts, questions, or ideas with us.
+</p>
+
+<form id="contactForm">
+
+<div class="form-group">
+<label>Email address</label>
+<input type="email"
+       name="entry.528676476"
+       placeholder="you@example.com"
+       required>
+</div>
+
+<div class="form-group">
+<label>Your message</label>
+<textarea name="entry.1270386097"
+          placeholder="Write your message here..."
+          required></textarea>
+</div>
+
+<button id="submitBtn">Send Message</button>
+
+</form>
+</div>
+
+<div id="confirmation" class="confirmation">
+<div class="check">✓</div>
+<h2>Thank you</h2>
+<p>Your message has been sent successfully.</p>
+<button class="secondary" onclick="sendNewMessage()">Send another message</button>
+</div>
+
+</div>
+
+<iframe name="hidden_iframe" style="display:none;"></iframe>
+
+<script>
+function submitToGoogle(data){
+    const f=document.createElement("form");
+    f.method="POST";
+    f.action="https://docs.google.com/forms/d/e/1FAIpQLSdS04x8YAEylVqxgZmTFuVagGAYeDXK5uWXgrHnljPRoeCnZA/formResponse";
+    f.target="hidden_iframe";
+    for(const [k,v] of data.entries()){
+        const i=document.createElement("input");
+        i.type="hidden"; i.name=k; i.value=v;
+        f.appendChild(i);
+    }
+    document.body.appendChild(f);
+    f.submit();
+    document.body.removeChild(f);
+}
+
+function showConfirmation(){
+    document.getElementById("contact-form").style.display="none";
+    document.getElementById("confirmation").classList.add("show");
+}
+
+function sendNewMessage(){
+    document.getElementById("contact-form").style.display="block";
+    document.getElementById("confirmation").classList.remove("show");
+    document.getElementById("contactForm").reset();
+    document.getElementById("submitBtn").disabled=false;
+    document.getElementById("submitBtn").textContent="Send Message";
+}
+
+document.getElementById("contactForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    const btn=document.getElementById("submitBtn");
+    btn.disabled=true;
+    btn.textContent="Sending...";
+    submitToGoogle(new FormData(this));
+    setTimeout(showConfirmation,900);
+});
+</script>
+
+</body>
+</html>

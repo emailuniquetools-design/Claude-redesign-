@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Webloc file opener – Unique Tools</title>
+<meta name="description" content="Read the web address inside a Mac .webloc file and open it.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body style="--cat:#4a5568">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">Files and data · </span>Webloc file opener</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">Webloc file opener</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Choose a .webloc file saved from a Mac and see the web address inside it. Then open or copy the link.</p>
+
+  <label class="drop" id="drop">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+    <span class="drop-title">Add a .webloc file</span>
+    <span class="drop-hint">Drop it here or tap to choose. The file stays on your device.</span>
+    <input type="file" accept=".webloc">
+  </label>
+
+  <section class="panel" id="res" hidden style="margin-top:16px">
+    <h2 class="panel-title" id="fname">Web address</h2>
+    <div class="result"><div id="url" style="word-break:break-all;font-weight:600"></div></div>
+    <div class="btn-row">
+      <a class="btn primary" id="open" target="_blank" rel="noopener noreferrer">Open link</a>
+      <button class="btn quiet" id="copy" type="button">Copy link</button>
+    </div>
+    <div id="warn" class="note" hidden style="margin-top:12px"></div>
+    <details style="margin-top:14px"><summary>File contents</summary><pre class="out" id="raw" style="margin-top:8px"></pre></details>
+  </section>
+  <div id="err" class="error" role="alert" hidden style="margin-top:16px"></div>
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = UT.$, res = $('#res'), err = $('#err');
+
+  // Returns the URL string found in a .webloc (XML or binary plist), or null.
+  function extract(text) {
+    var m = text.match(/<key>\s*URL\s*<\/key>\s*<string>([\s\S]*?)<\/string>/i);
+    if (m) {
+      var d = new DOMParser().parseFromString('<r>' + m[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1') + '</r>', 'text/xml');
+      var t = d.documentElement && d.documentElement.nodeName !== 'parsererror' && !d.querySelector('parsererror') ? d.documentElement.textContent : m[1];
+      return t.trim();
+    }
+    // Binary plist: strings are stored as plain ASCII, so look for a web address.
+    var b = text.match(/[a-z][a-z0-9+.-]*:\/\/[\x21-\x7e]+/i);
+    return b ? b[0] : null;
+  }
+
+  UT.drop($('#drop'), {
+    accept: ['.webloc'],
+    onFiles: function (files) {
+      var f = files[0]; err.hidden = true; res.hidden = true;
+      var fr = new FileReader();
+      fr.onerror = function () { UT.fail(err, 'Could not read “' + f.name + '”. Try choosing the file again.'); };
+      fr.onload = function () {
+        var buf = new Uint8Array(fr.result), bin = buf.length > 6 && String.fromCharCode.apply(null, buf.slice(0, 6)) === 'bplist';
+        var text = bin ? Array.prototype.map.call(buf, function (c) { return String.fromCharCode(c); }).join('') : new TextDecoder('utf-8').decode(buf);
+        var url = extract(text);
+        if (!url) { UT.fail(err, '“' + f.name + '” does not contain a web address. Choose a .webloc file saved from Safari or the Finder.'); return; }
+        $('#fname').textContent = f.name;
+        $('#url').textContent = url;
+        $('#raw').textContent = bin ? '(Binary file. Only the web address could be read.)' : text;
+        var safe = /^https?:\/\//i.test(url), o = $('#open');
+        $('#warn').hidden = safe;
+        if (safe) { o.href = url; o.hidden = false; }
+        else { o.removeAttribute('href'); o.hidden = true; $('#warn').textContent = 'This address does not start with http or https, so it is not offered as a link. You can still copy it.'; }
+        res.hidden = false;
+      };
+      fr.readAsArrayBuffer(f);
+    }
+  });
+  $('#copy').onclick = function () { UT.copy($('#url').textContent, 'Copied'); };
+})();
+</script>
+</body>
+</html>

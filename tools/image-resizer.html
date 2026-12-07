@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image resizer – Unique Tools</title>
+<meta name="description" content="Change the size of JPG, PNG, GIF and WebP files.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+.cmp { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; }
+.cmp figure { margin: 0; min-width: 0; }
+.cmp figcaption { font-weight: 600; font-size: 14.5px; margin-bottom: 6px; }
+.cmp .preview { min-height: 140px; }
+.cmp img { max-height: 320px; width: auto; }
+.cmp .meta { color: var(--muted); font-size: 13.5px; margin-top: 6px; }
+@media (max-width: 600px) { .cmp { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body style="--cat:#0b8a67">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">Images · </span>Image resizer</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">Image resizer</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Choose a JPG, PNG, GIF or WebP picture, type the size you want, and download the resized copy.</p>
+
+  <label class="drop" id="drop">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+    <span class="drop-title">Choose a picture</span>
+    <span class="drop-hint">Drop it here or tap to pick one. JPG, PNG, GIF and WebP work.</span>
+    <input type="file" accept="image/*">
+  </label>
+
+  <div id="work" hidden>
+    <section class="panel" style="margin-top:16px">
+      <h2 class="panel-title">New size</h2>
+      <div class="inline">
+        <div class="field"><label for="w">Width (px)</label><input type="number" id="w" min="1" max="16000" inputmode="numeric"></div>
+        <div class="field"><label for="h">Height (px)</label><input type="number" id="h" min="1" max="16000" inputmode="numeric"></div>
+      </div>
+      <label class="check"><input type="checkbox" id="lock" checked> Keep the same proportions</label>
+      <div class="btn-row" style="margin-top:8px"><button class="btn quiet sm" id="orig" type="button">Use original size</button><button class="btn quiet sm" id="half" type="button">Half size</button></div>
+      <div class="note" id="up" hidden style="margin-top:12px">Making a picture larger than the original can make it look blurry.</div>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">File type</h2>
+      <div class="grid2">
+        <div class="field"><label for="fmt">Save as</label>
+          <select id="fmt"><option value="png">PNG (sharpest)</option><option value="jpeg">JPG (smaller file)</option><option value="webp">WebP (small and modern)</option></select>
+        </div>
+        <div class="field" id="qf"><label for="q">Quality: <span id="qv">90</span>%</label><input type="range" id="q" min="10" max="100" value="90"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="cmp">
+        <figure><figcaption>Original</figcaption><div class="preview"><img id="oi" alt="Your original picture"></div><div class="meta" id="om"></div></figure>
+        <figure><figcaption>Resized</figcaption><div class="preview"><img id="ri" alt="Preview of the resized picture"></div><div class="meta" id="rm" role="status" aria-live="polite"></div></figure>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" id="dl" type="button">Download</button>
+        <button class="btn quiet" id="again" type="button">Start over</button>
+      </div>
+      <div id="err" class="status" role="status" aria-live="polite" style="margin-top:12px"></div>
+    </section>
+  </div>
+
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = UT.$, img = null, ratio = 1, base = 'image', origUrl = null, outUrl = null, blob = null, timer = 0, seq = 0;
+  var W = $('#w'), H = $('#h'), lock = $('#lock'), fmt = $('#fmt'), q = $('#q'), err = $('#err');
+  var EXT = { png: 'png', jpeg: 'jpg', webp: 'webp' };
+
+  UT.drop($('#drop'), { accept: 'image/', onFiles: function (f) { load(f[0]); } });
+
+  function load(file) {
+    UT.image(file).then(function (im) {
+      if (origUrl) URL.revokeObjectURL(origUrl);
+      origUrl = im.src; img = im; ratio = im.naturalWidth / im.naturalHeight;
+      base = file.name.replace(/\.[^.]+$/, '') || 'image';
+      W.value = im.naturalWidth; H.value = im.naturalHeight;
+      $('#oi').src = origUrl;
+      $('#om').textContent = im.naturalWidth + ' × ' + im.naturalHeight + ' px · ' + UT.bytes(file.size);
+      $('#work').hidden = false; $('#drop').hidden = true;
+      render();
+    }).catch(function (e) { UT.toast(e.message); });
+  }
+
+  function dims() {
+    return { w: Math.max(1, Math.min(16000, parseInt(W.value, 10) || 0)), h: Math.max(1, Math.min(16000, parseInt(H.value, 10) || 0)) };
+  }
+  W.addEventListener('input', function () { if (lock.checked && W.value) H.value = Math.max(1, Math.round(W.value / ratio)); render(); });
+  H.addEventListener('input', function () { if (lock.checked && H.value) W.value = Math.max(1, Math.round(H.value * ratio)); render(); });
+  lock.addEventListener('change', function () { if (lock.checked && W.value) { H.value = Math.max(1, Math.round(W.value / ratio)); render(); } });
+  fmt.addEventListener('change', render);
+  q.addEventListener('input', function () { $('#qv').textContent = q.value; render(); });
+  $('#orig').onclick = function () { W.value = img.naturalWidth; H.value = img.naturalHeight; render(); };
+  $('#half').onclick = function () { W.value = Math.max(1, Math.round(img.naturalWidth / 2)); H.value = Math.max(1, Math.round(img.naturalHeight / 2)); render(); };
+
+  function render() {
+    if (!img) return;
+    $('#qf').hidden = fmt.value === 'png';
+    clearTimeout(timer);
+    timer = setTimeout(draw, 150);
+  }
+
+  function draw() {
+    var d = dims(), me = ++seq;
+    if (!W.value || !H.value) { $('#rm').textContent = 'Type a width or height to see the result.'; blob = null; $('#dl').disabled = true; return; }
+    $('#up').hidden = d.w <= img.naturalWidth && d.h <= img.naturalHeight;
+    err.className = 'status'; err.textContent = '';
+    var c = document.createElement('canvas'); c.width = d.w; c.height = d.h;
+    var x = c.getContext('2d');
+    if (fmt.value === 'jpeg') { x.fillStyle = '#ffffff'; x.fillRect(0, 0, d.w, d.h); }
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(img, 0, 0, d.w, d.h);
+    UT.canvasBlob(c, 'image/' + fmt.value, q.value / 100).then(function (b) {
+      if (me !== seq) return;
+      if (b.type !== 'image/' + fmt.value) { fmt.value = 'png'; UT.toast('This browser cannot save that type, so PNG was used.'); render(); return; }
+      blob = b;
+      if (outUrl) URL.revokeObjectURL(outUrl);
+      outUrl = URL.createObjectURL(b);
+      $('#ri').src = outUrl; $('#dl').disabled = false;
+      $('#rm').textContent = d.w + ' × ' + d.h + ' px · ' + UT.bytes(b.size);
+    }).catch(function () {
+      if (me !== seq) return;
+      blob = null; $('#dl').disabled = true;
+      UT.fail(err, new Error('That size is too large for this device. Try a smaller width and height.'));
+    });
+  }
+
+  $('#dl').onclick = function () {
+    if (!blob) return;
+    var d = dims();
+    UT.save(blob, base + '-' + d.w + 'x' + d.h + '.' + EXT[fmt.value]);
+    UT.toast('Downloaded');
+  };
+  $('#again').onclick = function () {
+    img = null; blob = null; seq++;
+    if (origUrl) URL.revokeObjectURL(origUrl); if (outUrl) URL.revokeObjectURL(outUrl);
+    origUrl = outUrl = null; $('#oi').removeAttribute('src'); $('#ri').removeAttribute('src');
+    $('#work').hidden = true; $('#drop').hidden = false; err.textContent = '';
+  };
+
+})();
+</script>
+</body>
+</html>

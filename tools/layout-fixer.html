@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hebrew and English layout fixer – Unique Tools</title>
+<meta name="description" content="Fix text typed with the wrong keyboard layout.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body style="--cat:#a86a10">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">Hebrew and Yiddish · </span>Layout fixer</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">Hebrew and English layout fixer</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Typed with the wrong keyboard and got gibberish? Paste it here and get the text you meant to type, in either direction.</p>
+
+  <section class="panel">
+    <div class="field">
+      <label for="in">Text to fix</label>
+      <textarea id="in" placeholder="Paste text here. Hebrew letters turn into English keys, and English keys turn into Hebrew." spellcheck="false"></textarea>
+    </div>
+    <div class="field" style="margin-bottom:0">
+      <label for="outbox">Fixed text</label>
+      <div class="sunk" id="outbox" role="status" aria-live="polite" style="min-height:96px;white-space:pre-wrap;word-break:break-word;font-size:1.1rem"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn primary" id="copy" type="button">Copy fixed text</button>
+      <button class="btn" id="swap" type="button">Use result as input</button>
+      <button class="btn quiet" id="clear" type="button">Clear</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">Fix text on any website</h2>
+    <p class="help" style="margin:0 0 12px">Add this bookmarklet to your browser once. Then select the garbled text on any page and click it.</p>
+    <a class="btn primary" id="bm" href="#" draggable="true">Hebrew and English fixer</a>
+    <div class="btn-row"><button class="btn" id="copybm" type="button">Copy bookmarklet code</button></div>
+    <ol class="list" style="margin-top:16px;counter-reset:s">
+      <li>Show your bookmarks bar (Ctrl + Shift + B on a computer).</li>
+      <li>Drag the button above onto the bookmarks bar. On a phone, tap Copy, then create a bookmark and paste the code as its address.</li>
+      <li>Select the garbled text on any page, including text inside a box.</li>
+      <li>Click the bookmark. The selected text is replaced.</li>
+    </ol>
+  </section>
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  var y2e = {'א':'t','ב':'c','ג':'d','ד':'s','ה':'v','ו':'u','ז':'z','ח':'j','ט':'y','י':'h','ך':'l','כ':'f','ל':'k','ם':'o','מ':'n','ן':'i','נ':'b','ס':'x','ע':'g','ף':';','פ':'p','ץ':'.','צ':'m','ק':'e','ר':'r','ש':'a','ת':'q',"'":'w',',':',','/':'.','.':'/','?':'?'};
+  var e2y = {'t':'א','c':'ב','d':'ג','s':'ד','v':'ה','u':'ו','z':'ז','j':'ח','y':'ט','h':'י','l':'ך','f':'כ','k':'ל','o':'ם','n':'מ','i':'ן','b':'נ','x':'ס','g':'ע',';':'ף','p':'פ','.':'ץ','m':'צ','e':'ק','r':'ר','a':'ש','q':'ת','w':"'",',':',','/':'.','?':'?'};
+  var BOOKMARKLET = "javascript:(function(){const y2e={'א':'t','ב':'c','ג':'d','ד':'s','ה':'v','ו':'u','ז':'z','ח':'j','ט':'y','י':'h','ך':'l','כ':'f','ל':'k','ם':'o','מ':'n','ן':'i','נ':'b','ס':'x','ע':'g','ף':';','פ':'p','ץ':'.','צ':'m','ק':'e','ר':'r','ש':'a','ת':'q',\"'\":'w',',':',','/':'.','.':'/','?':'?'};const e2y={'t':'א','c':'ב','d':'ג','s':'ד','v':'ה','u':'ו','z':'ז','j':'ח','y':'ט','h':'י','l':'ך','f':'כ','k':'ל','o':'ם','n':'מ','i':'ן','b':'נ','x':'ס','g':'ע',';':'ף','p':'פ','.':'ץ','m':'צ','e':'ק','r':'ר','a':'ש','q':'ת','w':\"'\",',':',','/':'.','?':'?'};function conv(text){const heb=/[\\u0590-\\u05FF]/.test(text);const map=heb?y2e:e2y;return text.split('').map(c=>map[c]||c).join('');}function popup(msg,color){const d=document.createElement('div');d.textContent=msg;d.style=`position:fixed;top:20px;right:20px;background:${color};color:#fff;padding:10px 14px;border-radius:10px;font-family:sans-serif;font-size:14px;z-index:999999;box-shadow:0 5px 20px rgba(0,0,0,.4)`;document.body.appendChild(d);setTimeout(()=>d.remove(),1000);}let sel=window.getSelection();if(sel&&sel.toString()){const t=sel.toString();const converted=conv(t);const span=document.createElement('span');span.textContent=converted;span.dir=/[\\u0590-\\u05FF]/.test(converted)?'rtl':'ltr';const r=sel.getRangeAt(0);r.deleteContents();r.insertNode(span);popup('Converted','#16a34a');}else if(document.activeElement&&(document.activeElement.tagName==='INPUT'||document.activeElement.tagName==='TEXTAREA')){const e=document.activeElement;const s=e.selectionStart,l=e.selectionEnd;if(s!=l){const converted=conv(e.value.slice(s,l));e.setRangeText(converted);popup('Converted','#16a34a');}else popup('No text selected','#dc2626');}else popup('No text selected','#dc2626');})();";
+  var HEB = /[\u0590-\u05FF]/;
+  var inp = UT.$('#in'), out = UT.$('#outbox');
+
+  function fix(val) {
+    var map = HEB.test(val) ? y2e : e2y;
+    return val.split('').map(function (c) { return map[c.toLowerCase()] || c; }).join('');
+  }
+  function run() {
+    var res = fix(inp.value);
+    out.textContent = res;
+    out.dir = HEB.test(res) ? 'rtl' : 'ltr';
+    if (!res) out.removeAttribute('dir');
+  }
+  inp.addEventListener('input', run);
+  UT.$('#copy').onclick = function () { if (out.textContent) UT.copy(out.textContent); else UT.toast('Nothing to copy yet'); };
+  UT.$('#swap').onclick = function () { if (out.textContent) { inp.value = out.textContent; run(); } };
+  UT.$('#clear').onclick = function () { inp.value = ''; run(); inp.focus(); };
+  UT.$('#bm').setAttribute('href', BOOKMARKLET);
+  UT.$('#bm').addEventListener('click', function (e) { e.preventDefault(); UT.toast('Drag this button to your bookmarks bar'); });
+  UT.$('#copybm').onclick = function () { UT.copy(BOOKMARKLET, 'Bookmarklet copied'); };
+  run();
+})();
+</script>
+</body>
+</html>

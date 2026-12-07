@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html>
+<head><meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body {
+      font-family: 'Roboto', Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background-color: #f5f7fa;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+    .notification-container {
+      position: relative;
+      margin-bottom: 20px;
+      z-index: 1000;
+    }
+    .notification-btn {
+      background-color: #1a73e8;
+      color: white;
+      border: none;
+      padding: 12px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 20px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+      transition: background-color 0.3s;
+    }
+    .notification-btn:hover {
+      background-color: #1557b0;
+    }
+    .notification-btn .badge {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      background-color: #d93025;
+      color: white;
+      border-radius: 50%;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .chat-dropdown {
+      display: none;
+      position: absolute;
+      top: 50px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      width: 340px; /* slightly wider for buttons */
+      max-width: 90vw;
+      max-height: 400px;
+      overflow-y: auto;
+      background-color: #fff;
+      border: 1px solid #dadce0;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      z-index: 1000;
+      opacity: 0;
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+    .chat-dropdown.active {
+      display: block;
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .chat-header {
+      padding: 12px;
+      background-color: #1a73e8;
+      color: white;
+      font-weight: 500;
+      font-size: 16px;
+      border-top-left-radius: 12px;
+      border-top-right-radius: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 1001;
+    }
+    .chat-messages {
+      padding: 8px 0;
+    }
+    .chat-message {
+      padding: 12px 16px;
+      margin: 8px 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.5;
+      background-color: #f1f3f4;
+      color: #202124;
+      border-bottom-left-radius: 4px;
+    }
+    .chat-message .time {
+      font-size: 11px;
+      color: #5f6368;
+      display: block;
+      margin-top: 6px;
+    }
+    .action-button {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 6px 14px;
+      background-color: #1a73e8;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background-color 0.2s;
+    }
+    .action-button:hover {
+      background-color: #1557b0;
+    }
+    .description {
+      text-align: center;
+      padding: 30px;
+      background-color: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      max-width: 800px;
+      width: 100%;
+      transition: filter 0.5s ease;
+    }
+    .description.blurred {
+      filter: blur(5px);
+    }
+    .description h1 {
+      color: #202124;
+      font-size: 28px;
+      margin-bottom: 15px;
+      font-weight: 500;
+    }
+    .description p {
+      color: #5f6368;
+      font-size: 16px;
+      line-height: 1.6;
+      margin: 0 auto;
+      max-width: 600px;
+    }
+    @media (max-width: 768px) {
+      .chat-dropdown {
+        width: 300px;
+      }
+    }
+.past-divider {
+  margin: 16px 12px 8px;
+  padding-top: 8px;
+  border-top: 1px solid #dadce0;
+  font-size: 12px;
+  color: #5f6368;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+  </style>
+<title>About – Unique Tools</title><meta name="theme-color" content="#2b4eff"><link rel="icon" href="./assets/favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap"><link rel="stylesheet" href="./assets/ut.css"></head>
+<body class="ut-tool ut-light ut-tool-about"><header class="ut-bar" style="--ut-cat:#2b4eff"><a class="ut-home" href="./" aria-label="All Unique Tools"><svg class="ut-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="ut-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a><div class="ut-here"><i></i><span><span class="ut-cat"></span>About</span></div></header>
+  <div class="notification-container">
+    <button class="notification-btn" onclick="toggleChat()">
+      🔔 <span class="badge" id="badge">0</span>
+    </button>
+    <div class="chat-dropdown" id="chatDropdown">
+      <div class="chat-header">Notifications</div>
+      <div class="chat-messages" id="messages"></div>
+    </div>
+  </div>
+
+  <div class="description" id="description">
+    <h1>Discover Unique Tools</h1>
+    <p>
+      Welcome to Unique Tools, your premier destination for innovative solutions that transform the way you work and create. Our carefully curated collection of tools is designed to boost productivity, streamline workflows, and inspire creativity for both professionals and enthusiasts. From task automation to project management, explore our offerings and elevate your efficiency with tools crafted for excellence. Visit us today and unlock a world of possibilities!
+    </p>
+  </div>
+
+  <script>
+    const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQvPHxKNLb0YyoFEAvr7ihdcB6RP6ORGqyck-X0q7k8NqSybMjzu3J1zkWu7PTnI1X0LH9KobHeG26M/pub?gid=2016357069&single=true&output=csv';
+
+    function toggleChat() {
+      const dropdown = document.getElementById('chatDropdown');
+      const description = document.getElementById('description');
+      dropdown.classList.toggle('active');
+      description.classList.toggle('blurred');
+    }
+
+    document.addEventListener('click', function(event) {
+      const dropdown = document.getElementById('chatDropdown');
+      const button = document.querySelector('.notification-btn');
+      const description = document.getElementById('description');
+      if (!dropdown.contains(event.target) && !button.contains(event.target)) {
+        dropdown.classList.remove('active');
+        description.classList.remove('blurred');
+      }
+    });
+
+    // Simple robust CSV parser
+    function parseCSVLine(line) {
+      const result = [];
+      let current = '';
+      let inQuote = false;
+      for (let i = 0; i < line.length; i++) {
+        const char = line[i];
+        if (char === '"' && (i === 0 || line[i-1] !== '\\')) {
+          inQuote = !inQuote;
+          continue;
+        }
+        if (char === ',' && !inQuote) {
+          result.push(current.trim().replace(/^"|"$/g, ''));
+          current = '';
+        } else {
+          current += char;
+        }
+      }
+      result.push(current.trim().replace(/^"|"$/g, ''));
+      return result;
+    }
+
+    async function loadNotifications() {
+      try {
+        const response = await fetch(CSV_URL);
+        if (!response.ok) throw new Error('Failed to fetch');
+        const text = await response.text();
+        const lines = text.split(/\r?\n/).filter(l => l.trim());
+
+        if (lines.length < 2) {
+          document.getElementById('messages').innerHTML = '<div class="chat-message">No notifications yet.</div>';
+          return;
+        }
+
+        const dataRows = lines.slice(1);
+        const messagesDiv = document.getElementById('messages');
+        const badge = document.getElementById('badge');
+        messagesDiv.innerHTML = '';
+
+        let recentCount = 0;
+const tenDaysAgo = Date.now() - 10 * 24 * 60 * 60 * 1000;
+let pastDividerAdded = false;
+
+        // Newest first
+        for (let i = dataRows.length - 1; i >= 0; i--) {
+          const cols = parseCSVLine(dataRows[i]);
+          if (cols.length < 5) continue;
+
+          const dateStr   = cols[0].trim(); // A
+          const message   = cols[2].trim(); // C
+          let link        = cols[4].trim(); // E
+
+          if (!message) continue;
+
+          const dateObj = new Date(dateStr);
+          if (isNaN(dateObj.getTime())) continue;
+
+          const isRecent = dateObj.getTime() >= tenDaysAgo;
+if (isRecent) {
+  recentCount++;
+} else if (!pastDividerAdded) {
+  const divider = document.createElement('div');
+  divider.className = 'past-divider';
+  divider.textContent = 'Past notifications';
+  messagesDiv.appendChild(divider);
+  pastDividerAdded = true;
+}
+
+          // Normalize link
+          let fullLink = link;
+          if (link && !/^https?:\/\//i.test(link)) {
+            if (/^[a-zA-Z0-9-]+\.[a-zA-Z]{2,}/.test(link)) {
+              fullLink = 'https://' + link;
+            }
+          }
+
+          const msgDiv = document.createElement('div');
+          msgDiv.className = 'chat-message';
+
+          // Message text
+          const msgText = document.createElement('div');
+          msgText.textContent = message;
+          msgDiv.appendChild(msgText);
+
+          // Button if link exists
+          if (fullLink && fullLink !== '') {
+            const btn = document.createElement('a');
+            btn.className = 'action-button';
+            btn.href = fullLink;
+            btn.target = '_blank';
+            btn.rel = 'noopener noreferrer';
+            btn.textContent = 'Open';  // ← you can change to "View", "Go", "Learn More", etc.
+            msgDiv.appendChild(btn);
+          }
+
+          // Timestamp
+          const timeSpan = document.createElement('span');
+          timeSpan.className = 'time';
+          timeSpan.textContent = dateStr;
+          msgDiv.appendChild(timeSpan);
+
+          messagesDiv.appendChild(msgDiv);
+        }
+
+        badge.textContent = recentCount;
+        if (recentCount === 0) badge.style.display = 'none';
+      } catch (err) {
+        console.error(err);
+        document.getElementById('messages').innerHTML = '<div class="chat-message">Could not load notifications.</div>';
+      }
+    }
+
+    window.onload = loadNotifications;
+  </script>
+</body>
+</html>

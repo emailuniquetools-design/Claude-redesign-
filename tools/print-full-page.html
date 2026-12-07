@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Print a full web page – Unique Tools</title>
+<meta name="description" content="A bookmarklet that unlocks scrolling pages so they print completely.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body style="--cat:#0a7ea6">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">Web and network · </span>Print a full web page</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">Print a full web page</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Save a button to your browser, then use it on any web page that cuts off when you print.</p>
+
+  <section class="panel">
+  <h2 class="panel-title">Get the button</h2>
+  <p>Pages that scroll inside a box often print cut off. This button removes those scroll boxes so the whole page prints.</p>
+  <p class="label">On a computer: drag this button to your bookmarks bar</p>
+  <p><a class="btn primary" id="bm" href="javascript:(function(){document.querySelectorAll('*').forEach(el=%3E{const%20s=getComputedStyle(el);if(%5B'scroll','auto','hidden'%5D.includes(s.overflowY)%7C%7C%5B'scroll','auto','hidden'%5D.includes(s.overflow)){el.style.setProperty('overflow','visible','important');el.style.setProperty('overflow-y','visible','important');el.style.setProperty('height','auto','important');el.style.setProperty('max-height','none','important');}});document.body.style.setProperty('height','auto','important');document.documentElement.style.setProperty('height','auto','important');const%20old=document.getElementById('ufp-box');if(old)old.remove();const%20box=document.createElement('div');box.id='ufp-box';box.innerHTML='%3Cstyle%3E%40media%20print{%23ufp-box{display:none!important;}}%3C/style%3E%3Cdiv%20style=%22position:fixed;top:20px;right:20px;z-index:2147483647;background:%231e293b;color:%23fff;padding:18px%2020px;border-radius:12px;box-shadow:0%2010px%2025px%20rgba(0,0,0,0.4);font-family:system-ui,sans-serif;max-width:320px;line-height:1.45;font-size:13px;%22%3E%3Cdiv%20style=%22font-weight:700;font-size:15px;margin-bottom:8px;color:%2338bdf8;%22%3EPage%20Unlocked!%20Next%20Steps:%3C/div%3E%3Col%20style=%22margin:0%200%2014px%2018px;padding:0;%22%3E%3Cli%3E%3Cb%3ETo%20Print%20/%20Save%20PDF:%3C/b%3E%20Click%20%3Cb%3EPrint%20Now%3C/b%3E%20below%20(or%20press%20%3Cb%3ECtrl%2BP%3C/b%3E).%3C/li%3E%3Cli%3E%3Cb%3EFor%20Full%20Screenshot:%3C/b%3E%20Press%20%3Cb%3ECtrl%2BShift%2BI%3C/b%3E,%20then%20%3Cb%3ECtrl%2BShift%2BP%3C/b%3E,%20type%20%3Cb%3Escreenshot%3C/b%3E,%20and%20pick%20%3Cb%3ECapture%20full%20size%20screenshot%3C/b%3E.%3C/li%3E%3Cli%3EPress%20%3Cb%3EF5%3C/b%3E%20when%20done%20to%20restore%20the%20page.%3C/li%3E%3C/ol%3E%3Cdiv%20style=%22display:flex;gap:8px;%22%3E%3Cbutton%20onclick=%22window.print()%22%20style=%22flex:1;background:%230284c7;color:%23fff;border:none;padding:8px;border-radius:6px;font-weight:600;cursor:pointer;%22%3EPrint%20Now%3C/button%3E%3Cbutton%20onclick=%22document.getElementById(%5C'ufp-box%5C').remove()%22%20style=%22background:%23475569;color:%23fff;border:none;padding:8px%2012px;border-radius:6px;cursor:pointer;%22%3EClose%3C/button%3E%3C/div%3E%3C/div%3E';document.body.appendChild(box);})();" draggable="true">Unlock full print</a></p>
+  <p class="help">Do not click it here. It only works on the page you want to change. Press Ctrl+Shift+B (Command+Shift+B on a Mac) if you do not see your bookmarks bar.</p>
+  <p class="label" style="margin-top:18px">On a phone or tablet, or if dragging does not work</p>
+  <div class="btn-row" style="margin-top:6px"><button class="btn" id="copybm" type="button">Copy bookmarklet</button></div>
+  <ol class="steps" id="phone">
+    <li>Tap <b>Copy bookmarklet</b>.</li>
+    <li>Bookmark any page in your browser, then open your bookmarks and edit that bookmark.</li>
+    <li>Rename it to <b>Unlock full print</b>, delete its web address and paste the copied code in its place. Save.</li>
+  </ol>
+</section>
+<section class="panel">
+  <h2 class="panel-title">How to use it</h2>
+  <ol class="steps"><li>Open the web page you want to print and scroll to the bottom once, so every picture and section loads.</li>
+    <li>Click <b>Unlock full print</b> in your bookmarks bar. The page stretches to its full length and a small box appears in the top-right corner.</li>
+    <li>Click <b>Print now</b> in that box, or press Ctrl+P (Command+P on a Mac), then print or save as a PDF.</li>
+    <li>For a picture of the whole page instead, follow the screenshot tip in the box.</li>
+    <li>Press F5 or refresh the page when you are done to put it back to normal.</li></ol>
+</section>
+<style>.steps{margin:8px 0 0;padding-left:22px;display:grid;gap:10px}.steps li{padding-left:4px}</style>
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+(function(){'use strict';
+  var a=UT.$('#bm');
+  UT.$('#copybm').onclick=function(){UT.copy(decodeURIComponent(a.getAttribute('href')),'Copied');};
+  a.addEventListener('click',function(e){e.preventDefault();UT.toast('Drag this button to your bookmarks bar instead of clicking it.');});
+})();
+</script>
+</body>
+</html>

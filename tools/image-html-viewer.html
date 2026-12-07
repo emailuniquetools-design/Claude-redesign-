@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image HTML viewer – Unique Tools</title>
+<meta name="description" content="Paste image HTML and see how it looks.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body style="--cat:#0b8a67">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">Images · </span>Image HTML viewer</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">Image HTML viewer</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Paste the HTML of an image, or just its web address, to see how it looks and save it.</p>
+
+  <section class="panel">
+    <div class="inline">
+      <div class="field"><label for="url">Image web address</label>
+        <input type="url" id="url" placeholder="https://example.com/photo.jpg" inputmode="url" autocomplete="off"></div>
+      <button class="btn" id="make" type="button">Make HTML</button>
+    </div>
+    <div class="field" style="margin-top:14px"><label for="html">Image HTML</label>
+      <textarea id="html" class="code" spellcheck="false" placeholder='Paste something like &lt;img src="https://..." alt="..."&gt;'></textarea>
+      <small>Only image tags are shown. Scripts and other tags are ignored.</small></div>
+    <div class="btn-row" style="margin-top:0">
+      <button class="btn quiet" id="copy" type="button">Copy HTML</button>
+      <button class="btn quiet" id="clear" type="button">Clear</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">Preview</h2>
+    <div class="preview" id="preview" aria-live="polite" style="min-height:140px"></div>
+    <div id="msg" class="status" role="status" aria-live="polite" style="margin-top:10px"></div>
+    <div class="btn-row">
+      <button class="btn primary" id="save" type="button" disabled>Download image</button>
+      <button class="btn" id="flat" type="button" disabled>Turn into one PNG</button>
+    </div>
+    <p class="help" style="margin:10px 0 0;color:var(--muted);font-size:13.5px">Turn into one PNG joins all previewed images into a single picture and replaces the HTML with it. Some websites block this for images they host.</p>
+  </section>
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  var ta = UT.$('#html'), prev = UT.$('#preview'), msg = UT.$('#msg');
+  var saveBtn = UT.$('#save'), flatBtn = UT.$('#flat');
+  var imgs = [];
+
+  function say(text, cls) { msg.className = cls || 'status'; msg.textContent = text; }
+
+  function update() {
+    var html = ta.value.trim();
+    prev.innerHTML = ''; imgs = [];
+    saveBtn.disabled = flatBtn.disabled = true;
+    if (!html) { prev.innerHTML = '<span class="status">Your image will appear here.</span>'; say(''); return; }
+    // DOMParser keeps pasted markup inert: nothing runs and nothing loads until we build our own tags.
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    var found = [].slice.call(doc.querySelectorAll('img'));
+    if (!found.length) { prev.innerHTML = '<span class="status">Nothing to show.</span>'; say('No image tag found. Paste code that contains an <img> tag, for example <img src="https://…">.', 'error'); return; }
+    var skipped = 0;
+    found.forEach(function (o) {
+      var src = (o.getAttribute('src') || '').trim();
+      if (!src || /^\s*(javascript|vbscript):/i.test(src)) { skipped++; return; }
+      var img = document.createElement('img');
+      img.src = src; img.alt = o.getAttribute('alt') || 'Image from your HTML';
+      img.style.maxWidth = '100%'; img.style.height = 'auto';
+      var w = o.getAttribute('width'), h = o.getAttribute('height');
+      if (/^\d+$/.test(w || '')) img.setAttribute('width', w);
+      if (/^\d+$/.test(h || '')) img.setAttribute('height', h);
+      img.onerror = function () {
+        img.replaceWith(Object.assign(document.createElement('span'), { className: 'status', textContent: 'Could not load ' + (src.length > 60 ? src.slice(0, 60) + '…' : src) + '. Check the address.' }));
+        imgs = imgs.filter(function (x) { return x !== img; });
+        saveBtn.disabled = flatBtn.disabled = !imgs.length;
+      };
+      prev.appendChild(img); imgs.push(img);
+    });
+    if (!imgs.length) { prev.innerHTML = '<span class="status">Nothing to show.</span>'; say('The image tag has no usable src. Add a web address or a data: address.', 'error'); return; }
+    saveBtn.disabled = flatBtn.disabled = false;
+    say(imgs.length + (imgs.length === 1 ? ' image' : ' images') + ' found' + (skipped ? ', ' + skipped + ' skipped (no usable src)' : '') + '.');
+  }
+
+  ta.addEventListener('input', update);
+  UT.$('#clear').onclick = function () { ta.value = ''; UT.$('#url').value = ''; update(); ta.focus(); };
+  UT.$('#copy').onclick = function () {
+    if (!ta.value.trim()) { UT.toast('Nothing to copy yet'); return; }
+    UT.copy(ta.value, 'Copied');
+  };
+  UT.$('#make').onclick = function () {
+    var u = UT.$('#url').value.trim();
+    if (!u) { say('Type or paste an image web address first.', 'error'); return; }
+    if (!/^(https?:|data:image\/|blob:)/i.test(u)) { say('The address should start with https:// (or http://).', 'error'); return; }
+    ta.value = '<img src="' + u.replace(/"/g, '&quot;') + '" alt="Image" style="max-width:100%;height:auto;">';
+    update();
+  };
+
+  function ext(src, type) {
+    var m = /^data:image\/([a-z0-9.+-]+)/i.exec(src);
+    if (m) return m[1].replace('jpeg', 'jpg').replace('svg+xml', 'svg');
+    if (type && /^image\//.test(type)) return type.slice(6).replace('jpeg', 'jpg').replace('svg+xml', 'svg');
+    try { var p = new URL(src, location.href).pathname; var e = /\.([a-z0-9]{2,4})$/i.exec(p); if (e) return e[1].toLowerCase(); } catch (x) {}
+    return 'jpg';
+  }
+
+  saveBtn.onclick = function () {
+    var img = imgs[0]; if (!img) return;
+    var name = 'image.' + ext(img.currentSrc || img.src);
+    if (/^data:|^blob:/.test(img.src)) { var a = document.createElement('a'); a.href = img.src; a.download = name; document.body.appendChild(a); a.click(); a.remove(); UT.toast('Downloaded'); return; }
+    fetch(img.src).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) {
+      UT.save(b, 'image.' + ext(img.src, b.type)); UT.toast('Downloaded');
+    }).catch(function () {
+      // Some hosts block reading the file. Draw it instead, or fall back to opening it.
+      try {
+        var c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0);
+        c.toBlob(function (b) { if (b) { UT.save(b, 'image.png'); UT.toast('Downloaded'); } else openIt(); }, 'image/png');
+      } catch (e) { openIt(); }
+    });
+    function openIt() { say('This website does not allow saving from here. The image opened in a new tab: press and hold or right-click it to save.', 'note'); window.open(img.src, '_blank', 'noopener'); }
+  };
+
+  flatBtn.onclick = function () {
+    var list = imgs.filter(function (i) { return i.naturalWidth; });
+    if (!list.length) { say('Wait for the image to finish loading, then try again.', 'error'); return; }
+    var W = Math.max.apply(null, list.map(function (i) { return i.naturalWidth; }));
+    var H = list.reduce(function (s, i) { return s + i.naturalHeight; }, 0);
+    if (W * H > 120e6) { say('These images are too large to join into one picture.', 'error'); return; }
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var ctx = c.getContext('2d'), y = 0;
+    list.forEach(function (i) { ctx.drawImage(i, Math.round((W - i.naturalWidth) / 2), y); y += i.naturalHeight; });
+    var data;
+    try { data = c.toDataURL('image/png'); }
+    catch (e) { say('That website does not allow its images to be combined here. Download the image with the button above instead.', 'error'); return; }
+    ta.value = '<img src="' + data + '" alt="Combined image">';
+    update(); UT.toast('Created');
+  };
+
+  update();
+})();
+</script>
+</body>
+</html>

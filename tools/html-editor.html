@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interactive HTML editor – Unique Tools</title>
+<meta name="description" content="Edit a page visually and copy the finished code.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+
+.frame { display: block; width: 100%; height: 440px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; }
+.frame.editing { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(43,78,255,.18); }
+textarea.code { white-space: pre; overflow: auto; tab-size: 2; }
+
+</style>
+</head>
+<body style="--cat:#1e5ee0">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">HTML and code · </span>Interactive HTML editor</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">Interactive HTML editor</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Paste HTML, tap any part of the page, change its code, then copy the result.</p>
+
+  <section class="panel">
+    <div class="field">
+      <label for="src">Your HTML</label>
+      <textarea id="src" class="code" spellcheck="false" autocomplete="off" autocapitalize="off" style="min-height:160px" placeholder="Paste your HTML here, then choose Load HTML."></textarea>
+    </div>
+    <div class="btn-row" style="margin-top:0">
+      <button class="btn primary" id="load" type="button">Load HTML</button>
+      <button class="btn" id="mode" type="button" aria-pressed="false">Edit mode: off</button>
+      <button class="btn" id="export" type="button">Export HTML</button>
+      <button class="btn danger" id="clear" type="button">Clear all</button>
+    </div>
+    <p class="status" id="msg" role="status" aria-live="polite" style="margin:12px 0 0"></p>
+  </section>
+
+  <section class="panel" id="editor" hidden>
+    <h2 class="panel-title">Edit element</h2>
+    <p class="status" id="info" style="margin:0 0 10px;word-break:break-word"></p>
+    <div class="field"><label for="elem">Element code</label>
+      <textarea id="elem" class="code" spellcheck="false" autocomplete="off" autocapitalize="off" style="min-height:160px"></textarea></div>
+    <div class="btn-row" style="margin-top:0">
+      <button class="btn primary" id="save" type="button">Save changes</button>
+      <button class="btn" id="cancel" type="button">Cancel</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">Page</h2>
+    <p class="status" id="hint" style="margin:0 0 10px">Turn on edit mode, then tap any part of the page to change its code.</p>
+    <iframe id="frame" class="frame" title="Your page" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe>
+  </section>
+
+  <section class="panel" id="exp" hidden>
+    <h2 class="panel-title">Your HTML code</h2>
+    <textarea id="out" class="code" readonly spellcheck="false" style="min-height:200px" aria-label="Exported HTML"></textarea>
+    <div class="btn-row">
+      <button class="btn primary" id="copy" type="button">Copy</button>
+      <button class="btn" id="selall" type="button">Select all</button>
+      <button class="btn" id="dl" type="button">Download</button>
+      <button class="btn quiet" id="closeExp" type="button">Close</button>
+    </div>
+  </section>
+
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = UT.$, frame = $('#frame'), src = $('#src'), msg = $('#msg');
+  var editMode = false, loaded = false, full = false, selPath = null, exportWanted = false;
+
+  /* Runs inside the sandboxed frame. Keeps all selecting and editing away from this page. */
+  function controller(isFull) {
+    var edit = false, sel = null;
+    var st = document.createElement('style'); st.setAttribute('data-ut', '1');
+    st.textContent = '[data-ut-sel]{outline:3px solid #2b4eff !important;outline-offset:2px}.ut-edit *{cursor:pointer !important}';
+    document.head.appendChild(st);
+    function pathOf(el) {
+      var p = [], root = document.documentElement;
+      while (el && el !== root) { p.unshift(Array.prototype.indexOf.call(el.parentNode.children, el)); el = el.parentNode; }
+      return p;
+    }
+    function byPath(p) { var el = document.documentElement; for (var i = 0; i < p.length; i++) { el = el.children[p[i]]; if (!el) return null; } return el; }
+    function clean(el) { var c = el.cloneNode(true); [].forEach.call(c.querySelectorAll('[data-ut]'), function (n) { n.remove(); }); [].forEach.call(c.querySelectorAll('[data-ut-sel]'), function (n) { n.removeAttribute('data-ut-sel'); }); c.removeAttribute('data-ut-sel'); if (c.classList) { c.classList.remove('ut-edit'); if (!c.getAttribute('class')) c.removeAttribute('class'); } return c; }
+    function unselect() { if (sel) { sel.removeAttribute('data-ut-sel'); sel = null; } }
+    document.addEventListener('click', function (e) {
+      if (!edit) return;
+      e.preventDefault(); e.stopPropagation();
+      var t = e.target;
+      if (!t || t === document.documentElement || t === document.body || t.closest('[data-ut]')) return;
+      unselect(); sel = t; t.setAttribute('data-ut-sel', '');
+      var c = clean(t);
+      parent.postMessage({ ut: 'select', path: pathOf(t), html: c.outerHTML, tag: t.tagName.toLowerCase(), id: t.id || '', cls: (c.getAttribute('class') || '') }, '*');
+    }, true);
+    document.addEventListener('submit', function (e) { if (edit) e.preventDefault(); }, true);
+    window.addEventListener('message', function (e) {
+      if (e.source !== parent) return; var m = e.data || {};
+      if (m.ut === 'mode') { edit = !!m.on; document.body.classList.toggle('ut-edit', edit); if (!edit) unselect(); }
+      else if (m.ut === 'unselect') unselect();
+      else if (m.ut === 'replace') {
+        var el = byPath(m.path); if (!el) { parent.postMessage({ ut: 'replaced', ok: false }, '*'); return; }
+        var tpl = document.createElement('template'); tpl.innerHTML = m.html;
+        if (!tpl.content.children.length) { parent.postMessage({ ut: 'replaced', ok: false }, '*'); return; }
+        var first = tpl.content.firstElementChild; unselect();
+        el.parentNode.replaceChild(tpl.content, el);
+        sel = first; first.setAttribute('data-ut-sel', '');
+        parent.postMessage({ ut: 'replaced', ok: true, path: pathOf(first), html: clean(first).outerHTML, tag: first.tagName.toLowerCase(), id: first.id || '', cls: first.getAttribute('class') || '' }, '*');
+      } else if (m.ut === 'export') {
+        var d = clean(document.documentElement), out;
+        if (isFull) out = '<!DOCTYPE html>\n' + d.outerHTML; else out = clean(document.body).innerHTML;
+        parent.postMessage({ ut: 'exported', html: out }, '*');
+      }
+    });
+    parent.postMessage({ ut: 'ready' }, '*');
+  }
+
+  function say(t, bad) { if (bad) UT.fail(msg, t); else { msg.className = 'status'; msg.textContent = t; } }
+  function post(m) { if (frame.contentWindow) frame.contentWindow.postMessage(m, '*'); }
+
+  function loadHtml() {
+    var html = src.value;
+    if (!html.trim()) { say('Paste some HTML above first, then choose Load HTML.', true); return; }
+    full = /<!doctype|<html|<head/i.test(html);
+    hideEditor();
+    frame.srcdoc = html + '\n<script data-ut="1">(' + controller.toString() + ')(' + full + ');<\/script>';
+    loaded = true; say('HTML loaded.');
+  }
+  function setMode(on) {
+    editMode = on; var b = $('#mode');
+    b.setAttribute('aria-pressed', String(on)); b.textContent = 'Edit mode: ' + (on ? 'on' : 'off');
+    frame.classList.toggle('editing', on);
+    $('#hint').textContent = on ? 'Edit mode is on. Tap any part of the page to change its code.' : 'Turn on edit mode, then tap any part of the page to change its code.';
+    if (!on) hideEditor();
+    post({ ut: 'mode', on: on });
+  }
+  function hideEditor() { $('#editor').hidden = true; selPath = null; post({ ut: 'unselect' }); }
+  function showEditor(m) {
+    selPath = m.path;
+    $('#info').textContent = 'Selected: <' + m.tag + (m.id ? ' id="' + m.id + '"' : '') + (m.cls ? ' class="' + m.cls + '"' : '') + '>, ' + m.html.length + ' characters';
+    $('#elem').value = m.html; $('#editor').hidden = false;
+    $('#editor').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  window.addEventListener('message', function (e) {
+    if (e.source !== frame.contentWindow || !e.data) return;
+    var m = e.data;
+    if (m.ut === 'ready') post({ ut: 'mode', on: editMode });
+    else if (m.ut === 'select') { showEditor(m); say('Editing the ' + m.tag + ' element.'); }
+    else if (m.ut === 'replaced') {
+      if (!m.ok) { say('The element could not be updated. Enter HTML that contains at least one tag.', true); return; }
+      showEditor(m); say('Element updated.');
+    } else if (m.ut === 'exported') {
+      $('#out').value = m.html; $('#exp').hidden = false; $('#exp').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      $('#out').focus(); $('#out').select(); say('HTML ready to copy.');
+    }
+  });
+
+  $('#load').onclick = loadHtml;
+  $('#mode').onclick = function () {
+    if (!loaded) { say('Load some HTML first, then turn on edit mode.', true); return; }
+    setMode(!editMode);
+  };
+  $('#save').onclick = function () {
+    var v = $('#elem').value.trim();
+    if (!selPath) return;
+    if (!v) { say('The code is empty. Enter HTML or choose Cancel.', true); return; }
+    post({ ut: 'replace', path: selPath, html: v });
+  };
+  $('#cancel').onclick = function () { hideEditor(); say('Editing cancelled.'); };
+  $('#clear').onclick = function () {
+    src.value = ''; frame.srcdoc = ''; loaded = false; hideEditor(); $('#exp').hidden = true; setMode(false); say('Everything cleared.');
+  };
+  $('#export').onclick = function () {
+    if (!loaded) { say('There is nothing to export yet. Load some HTML first.', true); return; }
+    post({ ut: 'export' });
+  };
+  $('#copy').onclick = function () { UT.copy($('#out').value, 'Copied'); };
+  $('#selall').onclick = function () { $('#out').focus(); $('#out').select(); };
+  $('#dl').onclick = function () { UT.save($('#out').value, 'page.html', 'text/html'); UT.toast('Downloaded'); };
+  $('#closeExp').onclick = function () { $('#exp').hidden = true; };
+
+  src.value = '<div style="padding:20px;background:#f3f4f6;border-radius:10px;margin:10px 0;font-family:Arial,sans-serif">\n  <h2 style="color:#1f2937;margin:0 0 12px">Welcome to the HTML editor</h2>\n  <p style="color:#4b5563">This is a sample page. Try this:</p>\n  <ul style="color:#6b7280">\n    <li>Turn on edit mode</li>\n    <li>Tap any part of the page to edit its code</li>\n    <li>Save your changes, then export the HTML</li>\n  </ul>\n  <button style="background:#3b82f6;color:#fff;padding:10px 20px;border:none;border-radius:6px;margin-top:10px">Sample button</button>\n</div>\n<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;margin:20px 0;font-family:Arial,sans-serif">\n  <div style="background:#fff;padding:20px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.1)"><h3 style="color:#dc2626;margin:0 0 8px">Card one</h3><p style="color:#6b7280;margin:0">A sample card. Tap to edit its content.</p></div>\n  <div style="background:#fff;padding:20px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.1)"><h3 style="color:#059669;margin:0 0 8px">Card two</h3><p style="color:#6b7280;margin:0">Another card with different styling.</p></div>\n</div>';
+  loadHtml();
+})();
+</script>
+</body>
+</html>

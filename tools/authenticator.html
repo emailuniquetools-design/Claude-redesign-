@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Authenticator codes – Unique Tools</title>
+<meta name="description" content="Generate two-step login codes from a QR image or secret.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body style="--cat:#0a7ea6">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">Web and network · </span>Authenticator codes</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">Authenticator codes</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Get the six-digit login code for an account from its setup QR code or secret key. Nothing is saved or sent anywhere.</p>
+
+  <section class="panel">
+    <div class="seg" id="tabs" role="group" aria-label="How to add the account">
+      <button type="button" data-v="qr" aria-pressed="true">QR picture</button>
+      <button type="button" data-v="manual">Secret key</button>
+      <button type="button" data-v="link">Setup link</button>
+    </div>
+
+    <div id="tab-qr" style="margin-top:16px">
+      <label class="drop" id="drop">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+        <span class="drop-title">Add the setup QR picture</span>
+        <span class="drop-hint">A screenshot of the QR code the site showed you.</span>
+        <input type="file" accept="image/*">
+      </label>
+    </div>
+
+    <div id="tab-manual" hidden style="margin-top:16px">
+      <div class="grid2">
+        <div class="field"><label for="issuer">Service name</label><input id="issuer" type="text" autocomplete="off" placeholder="Example Bank"></div>
+        <div class="field"><label for="account">Account</label><input id="account" type="text" autocomplete="off" placeholder="you@example.com"></div>
+      </div>
+      <div class="field"><label for="secret">Secret key</label><input id="secret" type="text" autocomplete="off" spellcheck="false" placeholder="JBSWY3DPEHPK3PXP"><small>Letters and numbers. Spaces are ignored.</small></div>
+      <details style="margin-bottom:14px"><summary style="cursor:pointer;font-weight:600">More options</summary>
+        <div class="grid2" style="margin-top:12px">
+          <div class="field"><label for="digits">Digits</label><select id="digits"><option>6</option><option>7</option><option>8</option></select></div>
+          <div class="field"><label for="algo">Algorithm</label><select id="algo"><option>SHA1</option><option>SHA256</option><option>SHA512</option></select></div>
+          <div class="field"><label for="period">Seconds per code</label><input id="period" type="number" min="1" value="30" inputmode="numeric"></div>
+        </div>
+      </details>
+      <button class="btn primary" id="usekey" type="button">Show code</button>
+    </div>
+
+    <div id="tab-link" hidden style="margin-top:16px">
+      <div class="field"><label for="uri">Setup link</label><input id="uri" type="text" autocomplete="off" spellcheck="false" placeholder="otpauth://totp/…"><small>The link starts with otpauth://</small></div>
+      <button class="btn primary" id="uselink" type="button">Show code</button>
+    </div>
+
+    <div id="err" class="error" role="alert" hidden style="margin-top:14px"></div>
+  </section>
+
+  <section class="panel" id="result" hidden>
+    <p class="label" id="who" style="margin:0 0 4px"></p>
+    <div id="code" aria-live="off" style="font:800 clamp(2.4rem,12vw,3.6rem)/1.1 var(--mono);letter-spacing:.08em;margin:4px 0 12px">------</div>
+    <div class="progress" aria-hidden="true"><i id="bar" style="transition:width 1s linear"></i></div>
+    <p class="status" id="left" style="margin:8px 0 0"></p>
+    <div class="btn-row">
+      <button class="btn primary" id="copy" type="button">Copy code</button>
+      <button class="btn" id="backup" type="button">Download backup picture</button>
+      <button class="btn quiet" id="reset" type="button">Clear</button>
+    </div>
+    <p class="help" style="margin:12px 0 0">The backup picture holds your secret key. Keep it somewhere private.</p>
+  </section>
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  var S = null, timer = null; /* { secret, issuer, account, digits, algo, period } */
+  var errBox = UT.$('#err');
+  var tabs = UT.seg(UT.$('#tabs'), function (v) { ['qr', 'manual', 'link'].forEach(function (k) { UT.$('#tab-' + k).hidden = k !== v; }); errBox.hidden = true; });
+
+  function fail(m) { errBox.hidden = false; errBox.textContent = m; }
+  function norm(s) { return s.replace(/\s+/g, '').replace(/=+$/, '').toUpperCase(); }
+
+  function b32(str) {
+    var A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567', bits = '', out = [];
+    for (var i = 0; i < str.length; i++) { var v = A.indexOf(str[i]); if (v < 0) continue; bits += ('00000' + v.toString(2)).slice(-5); }
+    for (var j = 0; j + 8 <= bits.length; j += 8) out.push(parseInt(bits.substr(j, 8), 2));
+    return new Uint8Array(out);
+  }
+
+  function totp(s, nowMs) {
+    var hash = { SHA1: 'SHA-1', SHA256: 'SHA-256', SHA512: 'SHA-512' }[s.algo] || 'SHA-1';
+    return crypto.subtle.importKey('raw', b32(s.secret), { name: 'HMAC', hash: hash }, false, ['sign']).then(function (key) {
+      var counter = Math.floor(nowMs / 1000 / s.period), buf = new ArrayBuffer(8), dv = new DataView(buf);
+      dv.setUint32(0, Math.floor(counter / 4294967296)); dv.setUint32(4, counter >>> 0);
+      return crypto.subtle.sign('HMAC', key, buf);
+    }).then(function (sig) {
+      var b = new Uint8Array(sig), o = b[b.length - 1] & 15;
+      var n = ((b[o] & 0x7f) * 16777216) + (b[o + 1] << 16) + (b[o + 2] << 8) + b[o + 3];
+      return String(n % Math.pow(10, s.digits)).padStart(s.digits, '0');
+    });
+  }
+
+  function validSecret(s) { return s && /^[A-Z2-7]+$/.test(s) && b32(s).length >= 8; }
+
+  function start(next) {
+    if (!validSecret(next.secret)) return fail('That secret key does not look right. It should use only letters A to Z and the numbers 2 to 7.');
+    if (!(next.period >= 1)) return fail('Seconds per code must be 1 or more.');
+    errBox.hidden = true; S = next;
+    UT.$('#who').textContent = S.issuer + (S.account ? ' (' + S.account + ')' : '');
+    UT.$('#result').hidden = false;
+    tick(); clearInterval(timer); timer = setInterval(tick, 1000);
+  }
+
+  function tick() {
+    if (!S) return;
+    var now = Date.now(), left = S.period - (Math.floor(now / 1000) % S.period);
+    totp(S, now).then(function (c) {
+      var shown = S.digits === 8 ? c.slice(0, 4) + ' ' + c.slice(4) : c.length === 6 ? c.slice(0, 3) + ' ' + c.slice(3) : c;
+      UT.$('#code').textContent = shown;
+      UT.$('#code').dataset.raw = c;
+    }).catch(function () { fail('Your browser could not make the code. Open this page over https and try again.'); });
+    UT.$('#left').textContent = 'New code in ' + left + ' s';
+    UT.$('#bar').style.width = (left / S.period * 100) + '%';
+  }
+
+  function fromUri(text) {
+    var u;
+    try { u = new URL(text.trim()); } catch (e) { return null; }
+    if (u.protocol !== 'otpauth:') return null;
+    var label = decodeURIComponent(u.pathname.replace(/^\/+/, '')), parts = label.split(':');
+    var q = u.searchParams;
+    return {
+      secret: norm(q.get('secret') || ''), issuer: q.get('issuer') || (parts.length > 1 ? parts[0] : ''),
+      account: (parts.length > 1 ? parts.slice(1).join(':') : label).trim(),
+      digits: parseInt(q.get('digits'), 10) || 6, algo: (q.get('algorithm') || 'SHA1').toUpperCase(), period: parseInt(q.get('period'), 10) || 30
+    };
+  }
+
+  UT.drop(UT.$('#drop'), { accept: 'image/', onFiles: function (f) {
+    errBox.hidden = true;
+    Promise.all([UT.lib('jsqr'), UT.image(f[0])]).then(function (r) {
+      var img = r[1], c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+      var ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0); URL.revokeObjectURL(img.src);
+      var d = ctx.getImageData(0, 0, c.width, c.height), qr = jsQR(d.data, d.width, d.height);
+      if (!qr) return fail('No QR code found in that picture. Try a sharper screenshot with the whole code in view.');
+      var s = fromUri(qr.data);
+      if (!s) return fail('That QR code is not an authenticator setup code.');
+      start(s);
+    }).catch(function (e) { fail(e.message); });
+  } });
+
+  UT.$('#usekey').onclick = function () {
+    start({ secret: norm(UT.$('#secret').value), issuer: UT.$('#issuer').value.trim() || 'Manual', account: UT.$('#account').value.trim(),
+      digits: +UT.$('#digits').value, algo: UT.$('#algo').value, period: parseInt(UT.$('#period').value, 10) });
+  };
+  UT.$('#uselink').onclick = function () {
+    var s = fromUri(UT.$('#uri').value);
+    s ? start(s) : fail('That is not a setup link. It should start with otpauth://');
+  };
+
+  UT.$('#copy').onclick = function () { UT.copy(UT.$('#code').dataset.raw || '', 'Code copied'); };
+  UT.$('#reset').onclick = function () {
+    S = null; clearInterval(timer); UT.$('#result').hidden = true; UT.$('#code').textContent = '------'; errBox.hidden = true;
+    ['secret', 'issuer', 'account', 'uri'].forEach(function (id) { UT.$('#' + id).value = ''; });
+  };
+
+  UT.$('#backup').onclick = function () {
+    if (!S) return;
+    var uri = 'otpauth://totp/' + encodeURIComponent(S.issuer + ':' + S.account) + '?secret=' + S.secret + '&issuer=' + encodeURIComponent(S.issuer) + '&digits=' + S.digits + '&period=' + S.period + '&algorithm=' + S.algo;
+    UT.lib('qrcode').then(function () {
+      QRCode.toCanvas(uri, { width: 200, margin: 1 }, function (err, qc) {
+        if (err) return fail('Could not make the backup picture.');
+        var c = document.createElement('canvas'); c.width = 320; c.height = 520;
+        var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 320, 520); x.drawImage(qc, 60, 20);
+        x.fillStyle = '#000'; x.font = 'bold 16px Arial'; x.fillText(S.issuer, 20, 260);
+        x.font = '14px Arial'; x.fillText(S.account, 20, 285); x.font = '12px Arial';
+        var line = '', y = 320; S.secret.split('').forEach(function (ch) { if (x.measureText(line + ch).width > 280) { x.fillText(line, 20, y); line = ch; y += 16; } else line += ch; });
+        x.fillText(line, 20, y); x.fillStyle = '#555'; x.fillText('uniquetools.app', 20, 500);
+        c.toBlob(function (b) { UT.save(b, 'auth-backup.png'); UT.toast('Downloaded'); });
+      });
+    }).catch(function (e) { fail(e.message); });
+  };
+})();
+</script>
+</body>
+</html>

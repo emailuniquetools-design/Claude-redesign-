@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Number to words – Unique Tools</title>
+<meta name="description" content="Write any number out in words.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body style="--cat:#c42b86">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">Time and numbers · </span>Number to words</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">Number to words</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Type any number and see it written out in words, as plain text, as dollars and cents, or in cheque style.</p>
+
+  <section class="panel">
+    <div class="field">
+      <label for="num">Number</label>
+      <input type="text" id="num" inputmode="decimal" autocomplete="off" placeholder="For example 1234.56" value="1234.56">
+      <small>You can type commas, spaces and a minus sign. Whole numbers can have up to 69 digits.</small>
+    </div>
+    <div class="field">
+      <span class="label" id="fmt-label">Format</span>
+      <div class="seg" id="fmt" role="group" aria-labelledby="fmt-label">
+        <button type="button" data-v="plain" aria-pressed="true">Plain text</button>
+        <button type="button" data-v="currency">Dollars and cents</button>
+        <button type="button" data-v="check">Cheque style</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" style="margin-top:16px">
+    <h2 class="panel-title">In words</h2>
+    <div class="result" id="res" aria-live="polite" style="font-size:20px;font-weight:600;overflow-wrap:anywhere"></div>
+    <div id="err" class="error" hidden role="alert"></div>
+    <div class="btn-row"><button class="btn primary" id="copy" type="button">Copy text</button></div>
+  </section>
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  var ONES = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+  var TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+  var SCALES = ['', 'thousand', 'million', 'billion', 'trillion', 'quadrillion', 'quintillion', 'sextillion', 'septillion', 'octillion', 'nonillion', 'decillion', 'undecillion', 'duodecillion', 'tredecillion', 'quattuordecillion', 'quindecillion', 'sexdecillion', 'septendecillion', 'octodecillion', 'novemdecillion', 'vigintillion', 'unvigintillion'];
+  var MAX_DIGITS = SCALES.length * 3;
+
+  function below1000(n) {
+    var s = [];
+    if (n >= 100) { s.push(ONES[Math.floor(n / 100)] + ' hundred'); n %= 100; }
+    if (n >= 20) s.push(TENS[Math.floor(n / 10)] + (n % 10 ? '-' + ONES[n % 10] : ''));
+    else if (n > 0) s.push(ONES[n]);
+    return s.join(' ');
+  }
+  /* digits: string of 0-9 without sign */
+  function intWords(digits) {
+    digits = digits.replace(/^0+(?=\d)/, '');
+    if (/^0*$/.test(digits)) return 'zero';
+    var parts = [], i = 0;
+    while (digits.length) {
+      var chunk = parseInt(digits.slice(-3), 10);
+      digits = digits.slice(0, -3);
+      if (chunk) parts.unshift(below1000(chunk) + (SCALES[i] ? ' ' + SCALES[i] : ''));
+      i++;
+    }
+    return parts.join(' ');
+  }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  /* Parse typed text into { neg, int, frac } (digit strings) or null. */
+  function parse(text) {
+    var t = String(text).replace(/[\s,_]/g, '').replace(/^−/, '-');
+    var m = /^([+-]?)(\d*)(?:\.(\d*))?$/.exec(t);
+    if (!m || (m[2] === '' && !m[3])) return null;
+    return { neg: m[1] === '-', int: m[2] || '0', frac: m[3] || '' };
+  }
+  /* Round to cents with string maths so large values stay exact. */
+  function toCents(p) {
+    var f = (p.frac + '00').slice(0, 2), up = p.frac.length > 2 && p.frac.charAt(2) >= '5';
+    var all = (p.int.replace(/^0+(?=\d)/, '') + f), n = BigInt(all);
+    if (up) n += 1n;
+    var s = n.toString().padStart(3, '0');
+    return { int: s.slice(0, -2), cents: parseInt(s.slice(-2), 10) };
+  }
+  function isZero(p) { return /^0*$/.test(p.int + p.frac); }
+
+  function convert(text, format) {
+    var p = parse(text);
+    if (!p) throw new Error('That is not a number. Use digits, with an optional decimal point and minus sign.');
+    if (p.int.replace(/^0+/, '').length > MAX_DIGITS) throw new Error('That number is too large. Use ' + MAX_DIGITS + ' digits or fewer before the decimal point.');
+    var neg = p.neg && !isZero(p), out;
+    if (format === 'plain') {
+      out = intWords(p.int);
+      if (p.frac) out += ' point ' + p.frac.split('').map(function (d) { return d === '0' ? 'zero' : ONES[+d]; }).join(' ');
+    } else {
+      var c = toCents(p), isOne = /^0*1$/.test(c.int);
+      out = intWords(c.int) + (isOne ? ' dollar' : ' dollars');
+      if (format === 'currency') {
+        if (c.cents) out += ' and ' + intWords(String(c.cents)) + (c.cents === 1 ? ' cent' : ' cents');
+      } else {
+        out += ' and ' + String(c.cents).padStart(2, '0') + '/100';
+      }
+      if (neg && /^0*$/.test(c.int) && !c.cents) neg = false;
+    }
+    return cap((neg ? 'negative ' : '') + out);
+  }
+  window.__n2w = convert;
+
+  var input = UT.$('#num'), res = UT.$('#res'), err = UT.$('#err'), fmt;
+  function update() {
+    err.hidden = true;
+    if (!input.value.trim()) { res.textContent = 'Type a number above to see it in words.'; return; }
+    try { res.textContent = convert(input.value, fmt.get()); }
+    catch (e) { res.textContent = ''; UT.fail(err, e); }
+  }
+  fmt = UT.seg(UT.$('#fmt'), update);
+  input.addEventListener('input', update);
+  UT.$('#copy').onclick = function () {
+    if (!res.textContent || !err.hidden) { UT.toast('Type a valid number first.'); return; }
+    UT.copy(res.textContent, 'Copied');
+  };
+  update();
+})();
+</script>
+</body>
+</html>

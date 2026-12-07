@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF to image, many files – Unique Tools</title>
+<meta name="description" content="Convert a batch of PDFs to pictures in one go.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body style="--cat:#d23b2a">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">PDF · </span>PDF to image, many files</span></div>
+</header>
+
+<main class="wrap wide">
+  <h1 class="title">PDF to image, many files</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Add several PDFs, choose a quality, and get the pages of every file as pictures.</p>
+
+  <label class="drop" id="drop">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+    <span class="drop-title">Add PDF files</span>
+    <span class="drop-hint">Drop them here or tap to choose. You can pick several at once.</span>
+    <input type="file" accept="application/pdf,.pdf" multiple>
+  </label>
+
+  <section class="panel" id="opts" hidden style="margin-top:16px">
+    <h2 class="panel-title" id="count">0 files</h2>
+    <ul class="list" id="list"></ul>
+    <div class="grid2" style="margin-top:16px">
+      <div class="field">
+        <label for="dpi">Quality</label>
+        <select id="dpi">
+          <option value="72">Low (72 DPI), small files</option>
+          <option value="144" selected>Medium (144 DPI)</option>
+          <option value="300">High (300 DPI), for printing</option>
+        </select>
+      </div>
+      <div class="field">
+        <span class="label" id="fmtlabel">Picture type</span>
+        <div class="seg" id="fmt" role="group" aria-labelledby="fmtlabel">
+          <button type="button" data-v="png" aria-pressed="true">PNG</button>
+          <button type="button" data-v="jpg">JPG</button>
+        </div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn primary" id="go" type="button">Convert all to images</button>
+      <button class="btn quiet" id="clear" type="button">Clear all</button>
+    </div>
+    <div class="progress" id="prog" hidden style="margin-top:14px"><i></i></div>
+    <div id="msg" class="status" role="status" aria-live="polite" style="margin-top:10px"></div>
+  </section>
+
+  <section id="res" hidden>
+    <div class="btn-row" style="margin:0 0 16px">
+      <button class="btn primary" id="zip" type="button">Download everything as ZIP</button>
+    </div>
+    <div id="groups"></div>
+  </section>
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  var MAX_BYTES = 50 * 1024 * 1024, MAX_PIXELS = 60e6, MAX_SIDE = 16000;
+  var files = [], groups = [], running = false;
+  var fmt = UT.seg(UT.$('#fmt'));
+  var msg = UT.$('#msg'), prog = UT.$('#prog'), go = UT.$('#go');
+
+  UT.drop(UT.$('#drop'), { multiple: true, accept: ['application/pdf', '.pdf'], onFiles: function (added) {
+    added.forEach(function (f) {
+      if (f.size > MAX_BYTES) UT.toast('“' + f.name + '” is over 50 MB and was skipped.'); else files.push(f);
+    });
+    render();
+  } });
+
+  function render() {
+    UT.$('#opts').hidden = !files.length;
+    UT.$('#count').textContent = files.length + (files.length === 1 ? ' file' : ' files');
+    var list = UT.$('#list'); list.innerHTML = '';
+    files.forEach(function (f, i) {
+      var li = document.createElement('li');
+      li.innerHTML = '<span class="grow" title="' + UT.esc(f.name) + '">' + UT.esc(f.name) + '</span><span class="meta">' + UT.bytes(f.size) + '</span>';
+      var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'btn danger sm'; rm.textContent = 'Remove';
+      rm.setAttribute('aria-label', 'Remove ' + f.name); rm.disabled = running;
+      rm.onclick = function () { files.splice(i, 1); render(); };
+      li.appendChild(rm); list.appendChild(li);
+    });
+    go.disabled = running || !files.length;
+  }
+  UT.$('#clear').onclick = function () { if (running) return; files = []; clearResults(); render(); };
+
+  function clearResults() {
+    groups.forEach(function (g) { g.pages.forEach(function (p) { URL.revokeObjectURL(p.thumbUrl); }); });
+    groups = []; UT.$('#groups').innerHTML = ''; UT.$('#res').hidden = true;
+  }
+  function pad(n, total) { n = String(n); while (n.length < String(total).length) n = '0' + n; return n; }
+
+  function convertFile(f, dpi, type, group, onPage) {
+    var mime = type === 'png' ? 'image/png' : 'image/jpeg', base = group.base;
+    return UT.read(f).then(function (buf) {
+      return pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise.catch(function () {
+        throw new Error('Could not open this PDF. It may be damaged or password protected.');
+      });
+    }).then(function (pdf) {
+      var chain = Promise.resolve();
+      var _loop = function (n) {
+        chain = chain.then(function () {
+          return pdf.getPage(n).then(function (page) {
+            var scale = dpi / 72, vp = page.getViewport({ scale: scale });
+            var k = Math.min(1, MAX_SIDE / Math.max(vp.width, vp.height), Math.sqrt(MAX_PIXELS / (vp.width * vp.height)));
+            if (k < 1) vp = page.getViewport({ scale: scale * k });
+            var c = document.createElement('canvas'); c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+            return page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise
+              .then(function () { return UT.canvasBlob(c, mime, 0.92); })
+              .then(function (blob) {
+                var t = document.createElement('canvas'), tw = 240;
+                t.width = tw; t.height = Math.round(c.height * tw / c.width); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+                return UT.canvasBlob(t, 'image/jpeg', 0.8).then(function (tb) {
+                  var p = { n: n, blob: blob, w: c.width, h: c.height, thumbUrl: URL.createObjectURL(tb),
+                    name: base + '-page-' + pad(n, pdf.numPages) + '-' + dpi + 'dpi.' + type };
+                  group.pages.push(p); c.width = 0; page.cleanup(); onPage(p, pdf.numPages);
+                });
+              });
+          });
+        });
+      };
+      for (var n = 1; n <= pdf.numPages; n++) _loop(n);
+      return chain;
+    });
+  }
+
+  function showGroup(g) {
+    var sec = document.createElement('section'); sec.className = 'panel';
+    sec.innerHTML = '<h2 class="panel-title"></h2><div class="status" role="status"></div><div class="btn-row" style="margin:0 0 14px" hidden></div><div class="thumbs"></div>';
+    sec.firstChild.textContent = g.file.name;
+    UT.$('#groups').appendChild(sec);
+    g.el = sec; g.status = UT.$('.status', sec); g.row = UT.$('.btn-row', sec); g.thumbs = UT.$('.thumbs', sec);
+    g.status.textContent = 'Waiting…';
+  }
+  function addThumb(g, p) {
+    var d = document.createElement('div'); d.className = 'thumb';
+    d.innerHTML = '<img alt="' + UT.esc(g.file.name) + ' page ' + p.n + ' preview" src="' + p.thumbUrl + '"><div class="cap">Page ' + p.n + ' · ' + p.w + '×' + p.h + ' px</div>';
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.textContent = 'Download';
+    b.setAttribute('aria-label', 'Download page ' + p.n + ' of ' + g.file.name);
+    b.onclick = function () { UT.save(p.blob, p.name); UT.toast('Downloaded'); };
+    d.appendChild(b); g.thumbs.appendChild(d);
+  }
+
+  go.onclick = function () {
+    if (running || !files.length) return;
+    running = true; render(); clearResults();
+    var dpi = +UT.$('#dpi').value, type = fmt.get(), used = {};
+    msg.className = 'status'; msg.textContent = 'Loading…'; prog.hidden = false; prog.firstElementChild.style.width = '0';
+    UT.lib('pdfjs').then(function () {
+      UT.$('#res').hidden = false;
+      var list = files.slice();
+      groups = list.map(function (f) {
+        var b = f.name.replace(/\.pdf$/i, '') || 'pdf', k = b, i = 2;
+        while (used[k]) k = b + '-' + i++;
+        used[k] = 1;
+        var g = { file: f, base: k, pages: [] }; showGroup(g); return g;
+      });
+      var chain = Promise.resolve();
+      groups.forEach(function (g, i) {
+        chain = chain.then(function () {
+          msg.textContent = 'File ' + (i + 1) + ' of ' + groups.length + ': ' + g.file.name;
+          g.status.textContent = 'Converting…';
+          return convertFile(g.file, dpi, type, g, function (p, total) {
+            addThumb(g, p);
+            g.status.textContent = 'Converted ' + g.pages.length + ' of ' + total + ' pages…';
+            prog.firstElementChild.style.width = Math.round((i + g.pages.length / total) / groups.length * 100) + '%';
+          }).then(function () {
+            g.status.textContent = g.pages.length + (g.pages.length === 1 ? ' page' : ' pages') + ' converted.';
+            if (g.pages.length > 1) {
+              g.row.hidden = false;
+              var z = document.createElement('button'); z.type = 'button'; z.className = 'btn sm primary'; z.textContent = 'Download this file as ZIP';
+              z.onclick = function () {
+                UT.lib('jszip').then(function () {
+                  var zip = new JSZip(); g.pages.forEach(function (p) { zip.file(p.name, p.blob); });
+                  return zip.generateAsync({ type: 'blob' });
+                }).then(function (b) { UT.save(b, g.base + '-images.zip'); UT.toast('Downloaded'); }).catch(function (e) { UT.fail(msg, e); });
+              };
+              g.row.appendChild(z);
+            }
+          }).catch(function (e) { g.failed = true; UT.fail(g.status, new Error('“' + g.file.name + '”: ' + e.message)); });
+        });
+      });
+      return chain;
+    }).then(function () {
+      var n = groups.reduce(function (a, g) { return a + g.pages.length; }, 0), bad = groups.filter(function (g) { return g.failed; }).length;
+      prog.hidden = true; msg.className = 'status';
+      msg.textContent = 'Done. ' + n + (n === 1 ? ' picture' : ' pictures') + ' from ' + (groups.length - bad) + (groups.length - bad === 1 ? ' file.' : ' files.') + (bad ? ' ' + bad + ' could not be read.' : '');
+      UT.$('#zip').hidden = !n;
+    }).catch(function (e) { prog.hidden = true; UT.fail(msg, e); })
+      .then(function () { running = false; render(); });
+  };
+
+  UT.$('#zip').onclick = function () {
+    var btn = UT.$('#zip'); btn.disabled = true; btn.textContent = 'Creating ZIP…';
+    UT.lib('jszip').then(function () {
+      var z = new JSZip();
+      groups.forEach(function (g) { var f = z.folder(g.base); g.pages.forEach(function (p) { f.file(p.name, p.blob); }); });
+      return z.generateAsync({ type: 'blob' });
+    }).then(function (b) { UT.save(b, 'pdf-images.zip'); UT.toast('Downloaded'); })
+      .catch(function (e) { UT.fail(msg, e); })
+      .then(function () { btn.disabled = false; btn.textContent = 'Download everything as ZIP'; });
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>

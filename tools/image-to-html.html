@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image to HTML – Unique Tools</title>
+<meta name="description" content="Turn a picture into HTML code you can paste into a page.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+
+.pv { display: grid; place-items: center; min-height: 160px; border: 1.5px dashed var(--line); border-radius: 12px; padding: 12px; background: #fff; overflow: hidden; }
+.pv img { display: block; max-width: 100%; }
+.pv.link img { cursor: pointer; outline: 2px solid var(--brand); outline-offset: 2px; }
+.warn { color: #b54708; font-weight: 600; }
+
+</style>
+</head>
+<body style="--cat:#0b8a67">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">Images · </span>Image to HTML</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">Image to HTML</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Choose a picture, set its size, alt text and an optional link, then copy the HTML code to paste into your page.</p>
+
+  <label class="drop" id="drop">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+    <span class="drop-title">Choose a picture</span>
+    <span class="drop-hint">Drop it here or tap to pick one. JPG, PNG, GIF and WebP up to 5 MB.</span>
+    <input type="file" accept="image/*">
+  </label>
+  <div id="err" class="status" role="status" aria-live="polite" style="margin-top:12px"></div>
+
+  <div id="work" hidden>
+    <section class="panel" style="margin-top:16px">
+      <h2 class="panel-title">How it will look</h2>
+      <div class="pv" id="pv"><img id="pic" alt="Preview of your picture at the chosen size"></div>
+      <p class="status" id="dims" role="status" aria-live="polite" style="margin-top:10px"></p>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">Settings</h2>
+      <div class="grid2">
+        <div class="field"><label for="w">Width (pixels)</label><input type="number" id="w" min="1" inputmode="numeric"></div>
+        <div class="field"><label for="h">Height (pixels)</label><input type="number" id="h" min="1" inputmode="numeric"></div>
+      </div>
+      <div class="inline" style="margin-bottom:12px">
+        <label class="check"><input type="checkbox" id="lock" checked> Keep the same shape when resizing</label>
+        <button class="btn quiet sm" id="reset" type="button">Reset to original size</button>
+      </div>
+      <div class="field"><label for="alt">Description of the picture (alt text)</label><input type="text" id="alt" placeholder="For example: Our team at the 2025 picnic" autocomplete="off"></div>
+      <div class="field"><label for="link">Link address (optional)</label><input type="url" id="link" placeholder="https://example.com" inputmode="url" autocomplete="off"><p class="help" style="margin:6px 0 0">Add an address to make the picture a clickable link.</p></div>
+      <label class="check" id="tabRow" hidden><input type="checkbox" id="tab" checked> Open the link in a new tab</label>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">HTML code</h2>
+      <pre class="out" id="code" style="max-height:200px"></pre>
+      <p class="status" id="size" style="margin-top:10px"></p>
+      <div class="btn-row">
+        <button class="btn primary" id="copy" type="button">Copy code</button>
+        <button class="btn" id="dl" type="button">Download as HTML file</button>
+        <button class="btn quiet" id="again" type="button">Choose another picture</button>
+      </div>
+      <p class="help" style="margin:12px 0 0">Paste the code into the HTML or embed box of your site builder, such as Google Sites. The picture is stored inside the code, so nothing is uploaded anywhere.</p>
+    </section>
+  </div>
+
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+
+(function () {
+  'use strict';
+  var $ = UT.$, data = '', ow = 0, oh = 0, ratio = 1, html = '', err = $('#err');
+  var W = $('#w'), H = $('#h'), MAX = 5 * 1024 * 1024;
+
+  UT.drop($('#drop'), { accept: 'image/', onFiles: function (f) { load(f[0]); } });
+
+  function load(file) {
+    if (file.size > MAX) { UT.fail(err, new Error('That file is ' + UT.bytes(file.size) + ', over the 5 MB limit. Make the picture smaller first (the Image resizer tool can do it), then choose it again.')); return; }
+    err.className = 'status'; err.textContent = '';
+    UT.read(file, 'dataurl').then(function (d) {
+      return UT.image(d).then(function (im) {
+        data = d; ow = im.naturalWidth; oh = im.naturalHeight; ratio = ow / oh;
+        W.value = ow; H.value = oh; $('#pic').src = d;
+        $('#work').hidden = false; $('#drop').hidden = true; update();
+      });
+    }).catch(function (e) { UT.fail(err, e); });
+  }
+
+  function num(el, d) { var v = parseInt(el.value, 10); return v > 0 ? v : d; }
+  W.addEventListener('input', function () { if ($('#lock').checked && W.value) H.value = Math.max(1, Math.round(W.value / ratio)); update(); });
+  H.addEventListener('input', function () { if ($('#lock').checked && H.value) W.value = Math.max(1, Math.round(H.value * ratio)); update(); });
+  $('#lock').addEventListener('change', function () { if (this.checked && W.value) { H.value = Math.max(1, Math.round(W.value / ratio)); update(); } });
+  $('#reset').onclick = function () { W.value = ow; H.value = oh; update(); };
+  ['alt', 'link'].forEach(function (id) { $('#' + id).addEventListener('input', update); });
+  $('#tab').addEventListener('change', update);
+  $('#pv').addEventListener('click', function () {
+    var l = $('#link').value.trim(); if (!l) return;
+    window.open(l, $('#tab').checked ? '_blank' : '_self', 'noopener');
+  });
+
+  function attr(s) { return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+  function update() {
+    if (!data) return;
+    var w = num(W, ow), h = num(H, oh), alt = $('#alt').value, link = $('#link').value.trim(), tab = $('#tab').checked;
+    $('#tabRow').hidden = !link; $('#pv').classList.toggle('link', !!link);
+    var pic = $('#pic'); pic.style.width = w + 'px'; pic.style.height = h + 'px'; pic.style.maxWidth = '100%';
+    var stretched = Math.abs(w / h - ratio) > 0.01;
+    $('#dims').innerHTML = w + ' × ' + h + ' pixels' + (stretched ? ' <span class="warn">(stretched)</span>' : '') + (link ? ' · tap the picture to try the link' : '') + (pic.clientWidth < w ? ' · shown smaller here to fit your screen' : '');
+    pic.style.height = ''; pic.style.aspectRatio = w + ' / ' + h; pic.style.objectFit = 'fill';
+    var t = '<img src="' + data + '" width="' + w + '" height="' + h + '"' + (alt ? ' alt="' + attr(alt) + '"' : ' alt=""') + '>';
+    if (link) t = '<a href="' + attr(link) + '"' + (tab ? ' target="_blank" rel="noopener"' : '') + '>' + t + '</a>';
+    html = t;
+    $('#code').textContent = t.length > 700 ? t.slice(0, 260) + ' … (the picture data is long, so it is shortened here; Copy code copies all of it) … ' + t.slice(-300) : t;
+    $('#size').textContent = 'Code length: ' + UT.bytes(t.length) + '.';
+  }
+
+  $('#copy').onclick = function () { if (html) UT.copy(html, 'Copied'); };
+  $('#dl').onclick = function () { if (html) { UT.save(html, 'image.html', 'text/html'); UT.toast('Downloaded'); } };
+  $('#again').onclick = function () { data = ''; html = ''; $('#pic').removeAttribute('src'); $('#work').hidden = true; $('#drop').hidden = false; };
+})();
+
+</script>
+</body>
+</html>

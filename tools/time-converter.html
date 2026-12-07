@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time converter and clock – Unique Tools</title>
+<meta name="description" content="Switch between 24-hour and 12-hour time, plus extra clock tools.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body style="--cat:#c42b86">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">Time and numbers · </span>Time converter and clock</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">Time converter and clock</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Switch a time between 24-hour and 12-hour format, then check world clocks, time a task or find the gap between two times.</p>
+
+  <section class="panel" aria-labelledby="h-now">
+    <h2 class="panel-title" id="h-now">Current time</h2>
+    <div class="sunk" style="text-align:center">
+      <div class="big" id="now-time">--:--:--</div>
+      <div id="now-date" class="status"></div>
+      <div id="now-zone" class="status"></div>
+    </div>
+    <div class="field" style="margin-top:14px;margin-bottom:0">
+      <span class="label" id="nowfmt-l">Show as</span>
+      <div class="seg" id="nowfmt" role="group" aria-labelledby="nowfmt-l"><button type="button" data-v="12" aria-pressed="true">12-hour</button><button type="button" data-v="24">24-hour</button></div>
+    </div>
+  </section>
+
+  <section class="panel" style="margin-top:16px" aria-labelledby="h-conv">
+    <h2 class="panel-title" id="h-conv">Convert a time</h2>
+    <div class="field">
+      <span class="label" id="in-l">The time I have is in</span>
+      <div class="seg" id="infmt" role="group" aria-labelledby="in-l"><button type="button" data-v="24" aria-pressed="true">24-hour</button><button type="button" data-v="12">12-hour</button></div>
+    </div>
+    <div class="inline">
+      <div class="field"><label for="hh">Hour</label><input type="text" id="hh" inputmode="numeric" maxlength="2" placeholder="14" value="14" autocomplete="off"></div>
+      <div class="field"><label for="mm">Minute</label><input type="text" id="mm" inputmode="numeric" maxlength="2" placeholder="30" value="30" autocomplete="off"></div>
+      <div class="field" id="ap-wrap" hidden><label for="ap">AM or PM</label><select id="ap"><option>AM</option><option>PM</option></select></div>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn quiet" id="usenow">Use current time</button>
+    </div>
+    <div class="grid2" style="margin-top:14px">
+      <div class="result"><div class="status">12-hour</div><div class="big" id="r12">-</div></div>
+      <div class="result"><div class="status">24-hour</div><div class="big" id="r24">-</div></div>
+    </div>
+    <div id="conv-err" class="error" hidden role="alert" style="margin-top:12px"></div>
+  </section>
+
+  <section class="panel" style="margin-top:16px" aria-labelledby="h-world">
+    <h2 class="panel-title" id="h-world">World clocks</h2>
+    <div class="grid2">
+      <div class="field">
+        <span class="label" id="wf-l">Show as</span>
+        <div class="seg" id="wfmt" role="group" aria-labelledby="wf-l"><button type="button" data-v="12" aria-pressed="true">12-hour</button><button type="button" data-v="24">24-hour</button></div>
+      </div>
+      <div class="field">
+        <label for="tz">Add another city</label>
+        <select id="tz"></select>
+      </div>
+    </div>
+    <div class="grid2" id="clocks"></div>
+  </section>
+
+  <section class="panel" style="margin-top:16px" aria-labelledby="h-sw">
+    <h2 class="panel-title" id="h-sw">Stopwatch</h2>
+    <div class="sunk" style="text-align:center"><div class="big" id="sw" role="timer">00:00:00</div><div class="status">minutes : seconds : hundredths</div></div>
+    <div class="btn-row">
+      <button type="button" class="btn primary" id="sw-go">Start</button>
+      <button type="button" class="btn quiet" id="sw-reset">Reset</button>
+    </div>
+  </section>
+
+  <section class="panel" style="margin-top:16px" aria-labelledby="h-calc">
+    <h2 class="panel-title" id="h-calc">Time between two times</h2>
+    <div class="inline">
+      <div class="field"><label for="t1">Start</label><input type="time" id="t1" value="09:00"></div>
+      <div class="field"><label for="t2">End</label><input type="time" id="t2" value="17:30"></div>
+    </div>
+    <div class="result" style="margin-top:14px" aria-live="polite"><div class="big" id="diff">-</div><div class="status" id="diff-note"></div></div>
+  </section>
+</main>
+
+<script src="../assets/kit.js"></script>
+<style>
+.big { font: 700 clamp(28px, 8vw, 44px)/1.15 var(--display); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.clock .name { font-weight: 600; }
+.clock .big { font-size: clamp(24px, 6vw, 30px); }
+.clock { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.clock .btn { flex: none; }
+</style>
+<script>
+(function () {
+  'use strict';
+  var pad = function (n) { return String(n).padStart(2, '0'); };
+
+  /* Pure conversion helpers */
+  function to12(h, m) { var ap = h >= 12 ? 'PM' : 'AM'; var hh = h % 12 === 0 ? 12 : h % 12; return hh + ':' + pad(m) + ' ' + ap; }
+  function to24(h12, m, ap) { var h = h12 % 12; if (ap === 'PM') h += 12; return pad(h) + ':' + pad(m); }
+  window.__tc = { to12: to12, to24: to24 };
+
+  var zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  var nowFmt = UT.seg(UT.$('#nowfmt'), tick);
+  function fmtTime(d, tz, f) {
+    var o = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: f === '12' };
+    if (tz) o.timeZone = tz;
+    var s = d.toLocaleTimeString('en-US', o);
+    return f === '24' ? s.replace(/^24:/, '00:') : s;
+  }
+
+  /* Current time */
+  function tick() {
+    var d = new Date();
+    UT.$('#now-time').textContent = fmtTime(d, null, nowFmt.get());
+    UT.$('#now-date').textContent = d.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    UT.$('#now-zone').textContent = zone;
+    clocks();
+  }
+
+  /* Converter */
+  var inFmt = UT.seg(UT.$('#infmt'), function () { UT.$('#ap-wrap').hidden = inFmt.get() !== '12'; convert(); });
+  var hh = UT.$('#hh'), mm = UT.$('#mm'), ap = UT.$('#ap'), cerr = UT.$('#conv-err');
+  function convert() {
+    cerr.hidden = true;
+    var h = hh.value.trim(), m = mm.value.trim() === '' && h !== '' ? '0' : mm.value.trim();
+    UT.$('#r12').textContent = UT.$('#r24').textContent = '-';
+    if (h === '') return;
+    if (!/^\d{1,2}$/.test(h) || !/^\d{1,2}$/.test(m)) { UT.fail(cerr, 'Use numbers only, for example hour 14 and minute 30.'); return; }
+    h = +h; m = +m;
+    var twelve = inFmt.get() === '12';
+    if (m > 59) { UT.fail(cerr, 'Minutes must be between 0 and 59.'); return; }
+    if (twelve ? (h < 1 || h > 12) : h > 23) { UT.fail(cerr, twelve ? 'In 12-hour time the hour must be between 1 and 12.' : 'In 24-hour time the hour must be between 0 and 23.'); return; }
+    if (twelve) { UT.$('#r24').textContent = to24(h, m, ap.value); UT.$('#r12').textContent = h + ':' + pad(m) + ' ' + ap.value; }
+    else { UT.$('#r12').textContent = to12(h, m); UT.$('#r24').textContent = pad(h) + ':' + pad(m); }
+  }
+  [hh, mm].forEach(function (e) { e.addEventListener('input', convert); });
+  ap.addEventListener('change', convert);
+  UT.$('#usenow').onclick = function () {
+    var d = new Date(), h = d.getHours();
+    if (inFmt.get() === '12') { ap.value = h >= 12 ? 'PM' : 'AM'; h = h % 12 === 0 ? 12 : h % 12; }
+    hh.value = h; mm.value = pad(d.getMinutes()); convert();
+  };
+
+  /* World clocks */
+  var CITIES = [['Tokyo', 'Asia/Tokyo'], ['Sydney', 'Australia/Sydney'], ['Los Angeles', 'America/Los_Angeles'], ['Dubai', 'Asia/Dubai'], ['Paris', 'Europe/Paris'], ['Shanghai', 'Asia/Shanghai'], ['Sao Paulo', 'America/Sao_Paulo'], ['Toronto', 'America/Toronto'], ['Singapore', 'Asia/Singapore'], ['Berlin', 'Europe/Berlin'], ['Hong Kong', 'Asia/Hong_Kong'], ['Chicago', 'America/Chicago'], ['Seoul', 'Asia/Seoul'], ['Moscow', 'Europe/Moscow'], ['Cairo', 'Africa/Cairo'], ['Auckland', 'Pacific/Auckland']];
+  var shown = [['New York', 'America/New_York'], ['London', 'Europe/London'], ['Israel', 'Asia/Jerusalem']];
+  var tzSel = UT.$('#tz'), wBox = UT.$('#clocks'), wf = UT.seg(UT.$('#wfmt'), clocks);
+  function fillSelect() {
+    tzSel.innerHTML = '<option value="">Choose a city</option>' + CITIES.filter(function (c) { return !shown.some(function (s) { return s[1] === c[1]; }); })
+      .map(function (c) { return '<option value="' + c[1] + '">' + UT.esc(c[0]) + '</option>'; }).join('');
+  }
+  tzSel.onchange = function () {
+    var c = CITIES.filter(function (c) { return c[1] === tzSel.value; })[0];
+    if (c) { shown.push(c); fillSelect(); build(); }
+  };
+  function build() {
+    wBox.innerHTML = '';
+    shown.forEach(function (c, i) {
+      var d = document.createElement('div'); d.className = 'sunk clock';
+      d.innerHTML = '<div><div class="name">' + UT.esc(c[0]) + '</div><div class="big" data-tz="' + c[1] + '"></div></div>';
+      if (i >= 3) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'btn quiet sm'; b.textContent = 'Remove'; b.setAttribute('aria-label', 'Remove ' + c[0]);
+        b.onclick = function () { shown.splice(i, 1); fillSelect(); build(); };
+        d.appendChild(b);
+      }
+      wBox.appendChild(d);
+    });
+    clocks();
+  }
+  function clocks() {
+    var d = new Date();
+    UT.$$('[data-tz]', wBox).forEach(function (el) { el.textContent = fmtTime(d, el.dataset.tz, wf.get()); });
+  }
+
+  /* Stopwatch */
+  var swEl = UT.$('#sw'), swGo = UT.$('#sw-go'), elapsed = 0, startAt = 0, timer = null;
+  function swShow() {
+    var t = elapsed + (timer ? performance.now() - startAt : 0), s = Math.floor(t / 1000);
+    swEl.textContent = pad(Math.floor(s / 60)) + ':' + pad(s % 60) + ':' + pad(Math.floor((t % 1000) / 10));
+  }
+  swGo.onclick = function () {
+    if (timer) { elapsed += performance.now() - startAt; clearInterval(timer); timer = null; swGo.textContent = 'Start'; swShow(); }
+    else { startAt = performance.now(); timer = setInterval(swShow, 30); swGo.textContent = 'Stop'; }
+  };
+  UT.$('#sw-reset').onclick = function () { clearInterval(timer); timer = null; elapsed = 0; swGo.textContent = 'Start'; swShow(); };
+
+  /* Difference */
+  var t1 = UT.$('#t1'), t2 = UT.$('#t2');
+  function diff() {
+    var out = UT.$('#diff'), note = UT.$('#diff-note');
+    if (!t1.value || !t2.value) { out.textContent = '-'; note.textContent = 'Enter both times to see the gap.'; return; }
+    var a = t1.value.split(':'), b = t2.value.split(':');
+    var m = (+b[0] * 60 + +b[1]) - (+a[0] * 60 + +a[1]), next = m < 0;
+    if (next) m += 1440;
+    out.textContent = Math.floor(m / 60) + 'h ' + (m % 60) + 'm';
+    note.textContent = next ? 'The end time is on the next day.' : '';
+  }
+  [t1, t2].forEach(function (e) { e.addEventListener('input', diff); });
+
+  fillSelect(); build(); convert(); diff(); tick(); setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>

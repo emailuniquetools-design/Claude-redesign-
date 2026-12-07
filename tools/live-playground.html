@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live HTML, CSS and JS – Unique Tools</title>
+<meta name="description" content="Write all three and watch the page update.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start; }
+.split .panel { margin: 0; }
+.frame { display: block; width: 100%; height: 560px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; }
+textarea.code { min-height: 150px; height: 190px; tab-size: 2; white-space: pre; overflow: auto; }
+.full { position: fixed; inset: 0; z-index: 80; background: var(--paper); display: flex; flex-direction: column; }
+.full-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.full iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+
+</style>
+</head>
+<body style="--cat:#1e5ee0">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">HTML and code · </span>Live HTML, CSS and JS</span></div>
+</header>
+
+<main class="wrap wide">
+  <h1 class="title">Live HTML, CSS and JS</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Write HTML, CSS and JavaScript in three boxes and watch the page update as you type.</p>
+
+  <div class="split">
+    <div>
+      <section class="panel">
+        <div class="field"><label for="html">HTML</label><textarea id="html" class="code" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Write HTML here"></textarea></div>
+        <div class="field"><label for="css">CSS</label><textarea id="css" class="code" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Write CSS here"></textarea></div>
+        <div class="field" style="margin:0"><label for="js">JavaScript</label><textarea id="js" class="code" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Write JavaScript here"></textarea></div>
+      </section>
+    </div>
+    <section class="panel">
+      <h2 class="panel-title">Live preview</h2>
+      <div id="err" class="error" role="alert" hidden style="margin-bottom:10px"></div>
+      <iframe id="frame" class="frame" title="Live preview" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe>
+      <div class="btn-row">
+        <button class="btn primary" id="full" type="button">View full screen</button>
+        <button class="btn" id="dl" type="button">Download HTML</button>
+      </div>
+    </section>
+  </div>
+  <p class="status" style="margin-top:4px">The preview runs in an isolated frame, so your code cannot touch this page. Nothing is uploaded.</p>
+  <div class="full" id="overlay" hidden role="dialog" aria-modal="true" aria-label="Full screen preview">
+    <div class="full-bar"><b>Full screen preview</b><button class="btn" id="closeFull" type="button">Close</button></div>
+    <iframe id="frame2" title="Full screen preview" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe>
+  </div>
+
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = UT.$, h = $('#html'), c = $('#css'), j = $('#js'), frame = $('#frame'), err = $('#err'), timer = null;
+  var HOOK = '<script>window.addEventListener("error",function(e){parent.postMessage({utErr:e.message||"Script error"},"*")});<\/script>';
+  function build(hook) {
+    return '<!DOCTYPE html>\n<html>\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<style>\n' + c.value + '\n</style>\n</head>\n<body>\n' +
+      h.value + '\n' + (hook ? HOOK : '') + '<script>\n' + j.value + '\n<\/script>\n</body>\n</html>';
+  }
+  function render() { err.hidden = true; frame.srcdoc = build(true); }
+  [h, c, j].forEach(function (t) { t.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(render, 300); }); });
+  window.addEventListener('message', function (e) {
+    if (e.source !== frame.contentWindow || !e.data || typeof e.data.utErr !== 'string') return;
+    err.textContent = 'Your JavaScript reported an error: ' + e.data.utErr; err.hidden = false;
+  });
+  $('#full').onclick = function () { $('#frame2').srcdoc = build(false); $('#overlay').hidden = false; $('#closeFull').focus(); };
+  function closeFull() { $('#overlay').hidden = true; $('#frame2').srcdoc = ''; $('#full').focus(); }
+  $('#closeFull').onclick = closeFull;
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('#overlay').hidden) closeFull(); });
+  $('#dl').onclick = function () { UT.save(build(false), 'page.html', 'text/html'); UT.toast('Downloaded'); };
+
+  h.value = '<h1>Hello, world</h1>\n<button onclick="sayHi()">Click me</button>';
+  c.value = 'body {\n  font-family: Arial, sans-serif;\n  padding: 20px;\n}\nh1 {\n  color: #2563eb;\n}';
+  j.value = 'function sayHi() {\n  alert("Live JavaScript works!");\n}';
+  render();
+})();
+</script>
+</body>
+</html>

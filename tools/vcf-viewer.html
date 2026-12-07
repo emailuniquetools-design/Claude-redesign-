@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contact card to Excel – Unique Tools</title>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<link rel="stylesheet"
+ href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@400;600&display=swap">
+
+<style>
+:root{
+  --bg:#f3f4f6;
+  --card:#ffffff;
+  --border:#e5e7eb;
+  --text:#111827;
+  --muted:#6b7280;
+  --accent:#2563eb;
+}
+
+body{
+  font-family:"Noto Sans Hebrew",Arial,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  padding:24px;
+}
+
+h2{
+  margin-bottom:12px;
+}
+
+.controls{
+  display:flex;
+  gap:12px;
+  flex-wrap:wrap;
+  margin-bottom:16px;
+}
+
+input[type="file"]{
+  background:white;
+  padding:8px;
+  border-radius:8px;
+  border:1px solid var(--border);
+}
+
+button{
+  background:var(--accent);
+  color:white;
+  border:none;
+  padding:10px 16px;
+  border-radius:10px;
+  font-size:14px;
+  cursor:pointer;
+}
+
+button:disabled{
+  opacity:.5;
+  cursor:not-allowed;
+}
+
+.status{
+  margin:10px 0;
+  color:var(--muted);
+}
+
+.card{
+  background:var(--card);
+  border-radius:16px;
+  box-shadow:0 12px 30px rgba(0,0,0,.08);
+  padding:18px;
+  margin-bottom:18px;
+}
+
+.name{
+  font-size:18px;
+  font-weight:600;
+  margin-bottom:10px;
+}
+
+.row{
+  display:grid;
+  grid-template-columns:140px 1fr;
+  gap:10px;
+  padding:6px 0;
+  border-bottom:1px solid var(--border);
+}
+
+.row:last-child{
+  border-bottom:none;
+}
+
+.label{
+  font-size:13px;
+  color:var(--muted);
+}
+
+.value{
+  font-size:14px;
+  white-space:pre-wrap;
+}
+
+.rtl{
+  direction:rtl;
+  text-align:right;
+}
+
+.ltr{
+  direction:ltr;
+  text-align:left;
+}
+</style>
+<meta name="description" content="Open a .vcf contacts file and export it to Excel."><meta name="theme-color" content="#2b4eff"><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap"><link rel="stylesheet" href="../assets/ut.css"></head>
+
+<body class="ut-tool ut-light ut-tool-vcf-viewer"><header class="ut-bar" style="--ut-cat:#4a5568"><a class="ut-home" href="../" aria-label="All Unique Tools"><svg class="ut-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="ut-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a><div class="ut-here"><i></i><span><span class="ut-cat">Files and data · </span>Contact card to Excel</span></div></header>
+
+<h2>VCF Contact Viewer</h2>
+
+<div class="controls">
+  <input type="file" id="fileInput" accept=".vcf">
+  <button id="exportBtn" disabled>Download Excel</button>
+</div>
+
+<div class="status" id="status"></div>
+<div id="list"></div>
+
+<script>
+const fileInput = document.getElementById("fileInput");
+const exportBtn = document.getElementById("exportBtn");
+const status = document.getElementById("status");
+const list = document.getElementById("list");
+
+let contactsGlobal = [];
+
+/* ---------- DECODING ---------- */
+
+function decodeFile(buffer){
+  try{
+    return new TextDecoder("utf-8",{fatal:true}).decode(buffer);
+  }catch{
+    return new TextDecoder("windows-1255").decode(buffer);
+  }
+}
+
+function unfold(text){
+  return text
+    .replace(/=\r?\n/g,"")
+    .replace(/\r?\n[ \t]/g,"");
+}
+
+function decodeQP(str){
+  if(!/=[0-9A-F]{2}/i.test(str)) return str;
+  const bytes=[];
+  for(let i=0;i<str.length;i++){
+    if(str[i]==="=" && /[0-9A-F]{2}/i.test(str.substr(i+1,2))){
+      bytes.push(parseInt(str.substr(i+1,2),16));
+      i+=2;
+    }else{
+      bytes.push(str.charCodeAt(i));
+    }
+  }
+  try{
+    return new TextDecoder("utf-8").decode(new Uint8Array(bytes));
+  }catch{
+    return new TextDecoder("windows-1255").decode(new Uint8Array(bytes));
+  }
+}
+
+const hasHebrew = t => /[א-ת]/.test(t);
+
+/* ---------- PARSE ---------- */
+
+function parseVCF(raw){
+  const text = unfold(raw);
+  const cards = text.split(/END:VCARD/i);
+  const contacts=[];
+
+  cards.forEach(card=>{
+    if(!/BEGIN:VCARD/i.test(card)) return;
+
+    const c={
+      name:"",
+      phones:[],
+      emails:[],
+      website:"",
+      organization:"",
+      address:"",
+      notes:""
+    };
+
+    let nParts=null;
+
+    card.split(/\r?\n/).forEach(line=>{
+      const key=line.split(":")[0].toUpperCase();
+      const val=decodeQP(line.split(":").slice(1).join(":")).trim();
+
+      if(key.startsWith("N")) nParts=val.split(";");
+      if(key.startsWith("FN")) c.name=val;
+      if(key.startsWith("TEL")) c.phones.push(val);
+      if(key.startsWith("EMAIL")) c.emails.push(val);
+      if(key.startsWith("URL")) c.website=val;
+      if(key.startsWith("ORG")) c.organization=val;
+      if(key.startsWith("ADR")) c.address=val.replace(/;/g," ");
+      if(key.startsWith("NOTE")) c.notes+=(c.notes?"\n":"")+val;
+    });
+
+    if(!c.name && nParts){
+      c.name=[nParts[3],nParts[1],nParts[2],nParts[0]].filter(Boolean).join(" ");
+    }
+
+    if(c.name) contacts.push(c);
+  });
+
+  return contacts;
+}
+
+/* ---------- RENDER ---------- */
+
+function render(contacts){
+  list.innerHTML="";
+  contacts.forEach(c=>{
+    const rtl = hasHebrew(JSON.stringify(c));
+    const cls = rtl ? "rtl" : "ltr";
+
+    const card = document.createElement("div");
+    card.className="card";
+
+    card.innerHTML=`
+      <div class="name ${cls}">${c.name}</div>
+
+      ${row("Phones", c.phones.join("\n"), cls)}
+      ${row("Emails", c.emails.join("\n"), "ltr")}
+      ${row("Website", c.website, "ltr")}
+      ${row("Organization", c.organization, cls)}
+      ${row("Address", c.address, cls)}
+      ${row("Notes", c.notes, cls)}
+    `;
+
+    list.appendChild(card);
+  });
+}
+
+function row(label,value,cls){
+  if(!value) return "";
+  return `
+    <div class="row">
+      <div class="label">${label}</div>
+      <div class="value ${cls}">${value}</div>
+    </div>`;
+}
+
+/* ---------- EXCEL ---------- */
+
+exportBtn.onclick=()=>{
+  const data = contactsGlobal.map(c=>({
+    Name:c.name,
+    Phones:c.phones.join(" | "),
+    Emails:c.emails.join(" | "),
+    Website:c.website,
+    Organization:c.organization,
+    Address:c.address,
+    Notes:c.notes
+  }));
+
+  const ws = XLSX.utils.json_to_sheet(data);
+  ws["!rtl"] = true;
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Contacts");
+  XLSX.writeFile(wb, "contacts.xlsx");
+};
+
+/* ---------- LOAD ---------- */
+
+fileInput.onchange=e=>{
+  const file=e.target.files[0];
+  if(!file) return;
+
+  status.textContent="Processing…";
+  exportBtn.disabled=true;
+  list.innerHTML="";
+
+  const reader=new FileReader();
+  reader.onload=()=>{
+    contactsGlobal=parseVCF(decodeFile(reader.result));
+    render(contactsGlobal);
+    exportBtn.disabled=!contactsGlobal.length;
+    status.textContent=`Loaded ${contactsGlobal.length} contacts`;
+  };
+  reader.readAsArrayBuffer(file);
+};
+</script>
+
+</body>
+</html>

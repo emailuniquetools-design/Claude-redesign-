@@ -1,0 +1,100 @@
+/* Unique Tools – shared layer.
+   Loaded by the home page and, last in <head>, by every tool page.
+   Tool pages keep their own code; this file gives them one frame, one palette
+   and sane behaviour on phones. */
+
+:root {
+  --ut-paper: #eef1f5;
+  --ut-surface: #ffffff;
+  --ut-ink: #0f1a2e;
+  --ut-muted: #566176;
+  --ut-line: #d6dce6;
+  --ut-brand: #2b4eff;
+  --ut-brand-deep: #1b2f9e;
+  --ut-signal: #ffe14d;
+  --ut-night: #14203a;
+  --ut-bar: 56px;
+  --ut-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --ut-text: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* ---------- top bar on tool pages ---------- */
+.ut-bar {
+  position: fixed; inset: 0 0 auto 0; z-index: 2147483000;
+  height: var(--ut-bar);
+  display: flex; align-items: center; gap: 12px;
+  padding: 0 12px 0 8px;
+  background: rgba(255,255,255,.94);
+  -webkit-backdrop-filter: saturate(1.4) blur(10px); backdrop-filter: saturate(1.4) blur(10px);
+  border-bottom: 1px solid var(--ut-line);
+  font: 500 15px/1.2 var(--ut-text); color: var(--ut-ink);
+  box-sizing: border-box;
+}
+.ut-bar { direction: ltr; }
+.ut-bar *, .ut-bar *::before, .ut-bar *::after { box-sizing: border-box; }
+.ut-bar a { color: inherit; text-decoration: none; }
+.ut-home {
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 44px; padding: 0 12px 0 6px; border-radius: 12px;
+  font-weight: 650; letter-spacing: -.01em;
+}
+.ut-home:hover { background: var(--ut-paper); }
+.ut-home:focus-visible { outline: 3px solid var(--ut-brand); outline-offset: 1px; }
+.ut-home svg.ut-mark { width: 30px; height: 30px; flex: none; }
+.ut-home .ut-back { width: 18px; height: 18px; flex: none; color: var(--ut-muted); }
+.ut-here {
+  margin-left: auto; min-width: 0;
+  display: inline-flex; align-items: center; gap: 8px;
+  color: var(--ut-muted); font-size: 14px;
+}
+.ut-here i { width: 10px; height: 10px; border-radius: 3px; background: var(--ut-cat, var(--ut-brand)); flex: none; }
+.ut-here span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 420px) { .ut-home b { display: none; } }
+@media (max-width: 560px) { .ut-here .ut-cat { display: none; } }
+
+/* ---------- normalising the tool underneath ---------- */
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--ut-bar) + 8px); }
+
+body.ut-tool {
+  box-sizing: border-box;
+  padding-top: calc(var(--ut-bar) + 20px) !important;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+body.ut-light { background: var(--ut-paper) !important; background-image: none !important; color: var(--ut-ink); }
+body.ut-dark  { background: var(--ut-night) !important; background-image: none !important; }
+body.ut-tool:not(.ut-keepfont),
+body.ut-tool:not(.ut-keepfont) button,
+body.ut-tool:not(.ut-keepfont) input,
+body.ut-tool:not(.ut-keepfont) select,
+body.ut-tool:not(.ut-keepfont) textarea { font-family: var(--ut-text); }
+body.ut-tool:not(.ut-keepfont) h1,
+body.ut-tool:not(.ut-keepfont) h2 { font-family: var(--ut-display); letter-spacing: -.02em; }
+
+body.ut-tool img, body.ut-tool video, body.ut-tool canvas { max-width: 100%; }
+body.ut-tool img, body.ut-tool video { height: auto; }
+body.ut-tool pre, body.ut-tool textarea, body.ut-tool code { max-width: 100%; }
+body.ut-tool pre { overflow: auto; }
+body.ut-tool input, body.ut-tool select { min-width: 0; }
+body.ut-tool input[type=file] { max-width: 100%; }
+body.ut-tool button, body.ut-tool [role="button"], body.ut-tool label, body.ut-tool a { touch-action: manipulation; }
+body.ut-tool :focus-visible { outline: 3px solid var(--ut-brand); outline-offset: 2px; }
+
+@media (max-width: 640px) {
+  body.ut-tool { padding-left: 12px !important; padding-right: 12px !important; padding-bottom: 28px !important; }
+  body.ut-tool input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),
+  body.ut-tool select, body.ut-tool textarea { font-size: 16px !important; }
+  body.ut-tool h1 { font-size: clamp(1.5rem, 7vw, 2rem) !important; }
+}
+
+body.ut-tool-about .description { box-sizing: border-box; }
+
+/* per-tool fixes for pages that assumed a bare full-screen window */
+body.ut-tool-airplane-math { height: 100dvh !important; padding-top: var(--ut-bar) !important; }
+body.ut-tool-audio-splitter { padding-top: calc(var(--ut-bar) + 4px) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+@media print { .ut-bar { display: none !important; } body.ut-tool { padding-top: 0 !important; } }

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Get updates – Unique Tools</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <style>
+        .form-container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.15);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            overflow: hidden;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #2b4eff 0%, #1b2f9e 100%);
+        }
+        .input-field {
+            transition: all 0.3s ease;
+        }
+        .input-field:focus {
+            box-shadow: 0 0 0 3px rgba(43, 78, 255, 0.3);
+        }
+        .confirmation-message, .error-message {
+            display: none;
+            text-align: center;
+        }
+        .confirmation-message.active, .error-message.active {
+            display: block;
+        }
+        .loading {
+            opacity: 0.7;
+            pointer-events: none;
+        }
+    </style>
+<meta name="theme-color" content="#2b4eff"><link rel="icon" href="./assets/favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap"><link rel="stylesheet" href="./assets/ut.css"></head>
+<body class="ut-tool ut-light ut-tool-signup gradient-bg min-h-screen flex items-center justify-center p-4"><header class="ut-bar" style="--ut-cat:#2b4eff"><a class="ut-home" href="./" aria-label="All Unique Tools"><svg class="ut-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="ut-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a><div class="ut-here"><i></i><span><span class="ut-cat"></span>Get updates</span></div></header>
+    <div class="form-container p-8" data-aos="fade-up">
+        <div class="text-center mb-8">
+            <i data-feather="mail" class="w-12 h-12 text-indigo-600 mx-auto"></i>
+            <h2 class="text-3xl font-bold text-gray-800 mt-4">Be the first to know</h2>
+            <p class="text-gray-600 mt-2">Sign up to get early updates when we launch new tools</p>
+        </div>
+
+        <div id="confirmation" class="confirmation-message">
+            <i data-feather="check-circle" class="w-12 h-12 text-green-500 mx-auto"></i>
+            <h3 class="text-2xl font-bold text-gray-800 mt-4">Thank You!</h3>
+            <p class="text-gray-600 mt-2">You're signed up for early updates. We'll keep you posted!</p>
+        </div>
+
+        <div id="error" class="error-message">
+            <i data-feather="alert-triangle" class="w-12 h-12 text-red-500 mx-auto"></i>
+            <h3 class="text-2xl font-bold text-gray-800 mt-4">Already Signed Up</h3>
+            <p class="text-gray-600 mt-2">This email is already registered for updates.</p>
+        </div>
+
+        <div id="warning" class="error-message" style="display: none;">
+            <i data-feather="alert-triangle" class="w-12 h-12 text-yellow-500 mx-auto"></i>
+            <h3 class="text-2xl font-bold text-gray-800 mt-4">Check Failed</h3>
+            <p class="text-gray-600 mt-2">Couldn't verify if you're already signed up, but we've submitted your email anyway.</p>
+        </div>
+
+        <form id="signupForm" class="space-y-6" onsubmit="return false;">
+            <input type="hidden" name="entry.1523208136" value="">
+
+            <div>
+                <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i data-feather="mail" class="h-5 w-5 text-gray-400"></i>
+                    </div>
+                    <input type="email" 
+                           name="emailAddress" 
+                           id="email" 
+                           required 
+                           class="input-field pl-10 block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                           placeholder="your@email.com">
+                </div>
+            </div>
+
+            <button type="submit" id="submitBtn"
+                    class="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-300">
+                <i data-feather="send" class="w-4 h-4 mr-2"></i>
+                Get Early Access
+            </button>
+        </form>
+
+        <p class="text-xs text-gray-500 mt-6 text-center">We respect your privacy. <a href="./unsubscribe.html" class="text-gray hover:underline">Unsubscribe</a> at any time.</p>
+    </div>
+
+    <script>
+        AOS.init({
+            duration: 800,
+            easing: 'ease-in-out',
+            once: true
+        });
+        feather.replace();
+
+        // Simple CSV parser assuming no commas in fields, column B is index 1
+        function parseCSV(csvText) {
+            console.log('Parsing CSV...');
+            const lines = csvText.split(/\r?\n/).filter(line => line.trim() !== '');
+            if (lines.length < 2) {
+                console.error('CSV has no data rows');
+                return [];
+            }
+            // Skip header, parse data rows
+            const emails = lines.slice(1).map(line => {
+                const columns = line.split(',');
+                return columns.length > 1 ? columns[1].trim().replace(/"/g, '') : ''; // Column B (index 1)
+            }).filter(email => email);
+            console.log('Extracted emails:', emails);
+            return emails;
+        }
+
+        // Handle form submission
+        document.getElementById('signupForm').addEventListener('submit', async function(event) {
+            event.preventDefault();
+            const emailValue = document.getElementById('email').value.trim().toLowerCase();
+            const form = document.getElementById('signupForm');
+            const confirmation = document.getElementById('confirmation');
+            const error = document.getElementById('error');
+            const warning = document.getElementById('warning');
+            const submitBtn = document.getElementById('submitBtn');
+            const formData = new FormData();
+            formData.append('entry.1523208136', emailValue);
+
+            if (!emailValue) {
+                alert('Please enter a valid email.');
+                return;
+            }
+
+            // Show loading state
+            submitBtn.innerHTML = '<i data-feather="loader" class="w-4 h-4 mr-2 animate-spin"></i> Checking...';
+            form.classList.add('loading');
+            feather.replace();
+
+            let emailExists = false;
+            let checkFailed = false;
+
+            try {
+                console.log('Fetching CSV from Google Sheets...');
+                const csvUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQvPHxKNLb0YyoFEAvr7ihdcB6RP6ORGqyck-X0q7k8NqSybMjzu3J1zkWu7PTnI1X0LH9KobHeG26M/pub?gid=258175657&single=true&output=csv';
+                const response = await fetch(csvUrl);
+                console.log('CSV response status:', response.status);
+                if (!response.ok) throw new Error(`HTTP ${response.status}: Failed to fetch CSV`);
+                const csvText = await response.text();
+                console.log('Raw CSV snippet:', csvText.substring(0, 200));
+
+                const emails = parseCSV(csvText);
+                emailExists = emails.some(email => email.toLowerCase() === emailValue);
+                console.log('Email exists?', emailExists);
+            } catch (err) {
+                console.error('CSV check failed:', err);
+                checkFailed = true;
+                alert('Warning: Couldn\'t check for duplicates due to a connection issue. Proceeding with signup.');
+            }
+
+            // Hide messages
+            confirmation.classList.remove('active');
+            error.classList.remove('active');
+            warning.style.display = 'none';
+
+            if (!checkFailed && emailExists) {
+                // Show error if already signed up
+                form.style.display = 'none';
+                error.classList.add('active');
+            } else {
+                // Submit the form
+                try {
+                    console.log('Submitting to Google Form...');
+                    await fetch('https://docs.google.com/forms/d/e/1FAIpQLSfKz-9e5WNsBzCjGYfBhB0nkO7lU8JmQz1wtcqa1P_QX3jwpw/formResponse', {
+                        method: 'POST',
+                        body: formData,
+                        mode: 'no-cors'
+                    });
+                    console.log('Form submitted successfully');
+                    form.style.display = 'none';
+                    if (checkFailed) {
+                        warning.style.display = 'block';
+                    } else {
+                        confirmation.classList.add('active');
+                    }
+                } catch (formError) {
+                    console.error('Form submission failed:', formError);
+                    alert('Signup failed. Please try again later or contact support.');
+                    // Reset button
+                    submitBtn.innerHTML = '<i data-feather="send" class="w-4 h-4 mr-2"></i> Get Early Access';
+                    form.classList.remove('loading');
+                    feather.replace();
+                }
+            }
+        });
+    </script>
+</body>
+</html>

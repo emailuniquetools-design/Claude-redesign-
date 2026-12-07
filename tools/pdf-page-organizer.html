@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF page organizer – Unique Tools</title>
+<meta name="description" content="Drag pages into a new order, then open the result.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body style="--cat:#d23b2a">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">PDF · </span>PDF page organizer</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">PDF page organizer</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Add a PDF, drag the page previews (or use the arrows) into the order you want, then download the result.</p>
+
+  <label class="drop" id="drop">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+    <span class="drop-title">Add a PDF</span>
+    <span class="drop-hint">Drop it here or tap to choose a file.</span>
+    <input type="file" accept="application/pdf,.pdf">
+  </label>
+
+  <section class="panel" id="work" hidden style="margin-top:16px">
+    <h2 class="panel-title" id="fname">PDF</h2>
+    <div id="prog" hidden><div class="progress"><i id="bar"></i></div></div>
+    <div id="msg" class="status" role="status"></div>
+    <div class="btn-row" style="margin:0 0 14px">
+      <button class="btn quiet sm" id="reverse" type="button" disabled>Reverse order</button>
+      <button class="btn quiet sm" id="reset" type="button" disabled>Restore original order</button>
+    </div>
+    <div class="thumbs" id="pages"></div>
+    <div class="btn-row">
+      <button class="btn primary" id="dl" type="button" disabled>Download PDF</button>
+      <button class="btn" id="open" type="button" disabled>Open in new tab</button>
+    </div>
+  </section>
+
+  <style>
+    #pages { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+    #pages .thumb { cursor: grab; user-select: none; -webkit-user-select: none; }
+    #pages .thumb .cap { white-space: normal; }
+    .sortable-ghost { opacity: .35; }
+    .moves { display: flex; gap: 6px; }
+    .moves .btn { flex: 1; min-width: 0; padding: 0; min-height: 44px; }
+  </style>
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  var file = null, total = 0, busy = false, sortable = null;
+  var work = UT.$('#work'), msg = UT.$('#msg'), pagesEl = UT.$('#pages');
+  var btns = [UT.$('#dl'), UT.$('#open'), UT.$('#reverse'), UT.$('#reset')];
+
+  UT.drop(UT.$('#drop'), { accept: ['application/pdf', '.pdf'], onFiles: function (f) { load(f[0]); } });
+
+  function setProgress(p) { UT.$('#prog').hidden = p === null; UT.$('#bar').style.width = (p || 0) + '%'; }
+  function items() { return UT.$$('.thumb', pagesEl); }
+  function order() { return items().map(function (el) { return +el.dataset.src; }); }
+  function enable(on) { btns.forEach(function (b) { b.disabled = !on; }); }
+
+  function relabel() {
+    var els = items();
+    els.forEach(function (el, i) {
+      UT.$('.cap', el).textContent = 'Position ' + (i + 1) + ' (page ' + (+el.dataset.src + 1) + ')';
+      UT.$('.up', el).disabled = i === 0; UT.$('.down', el).disabled = i === els.length - 1;
+    });
+  }
+  function mk(label, cls, text) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'btn quiet sm ' + cls; b.textContent = text; b.setAttribute('aria-label', label); return b;
+  }
+  function addThumb(canvas, n) {
+    var el = document.createElement('div'); el.className = 'thumb'; el.dataset.src = n;
+    canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', 'Preview of page ' + (n + 1));
+    el.appendChild(canvas);
+    var cap = document.createElement('span'); cap.className = 'cap'; el.appendChild(cap);
+    var mv = document.createElement('div'); mv.className = 'moves';
+    var up = mk('Move page ' + (n + 1) + ' earlier', 'up', 'Earlier'), dn = mk('Move page ' + (n + 1) + ' later', 'down', 'Later');
+    up.onclick = function () { if (el.previousElementSibling) pagesEl.insertBefore(el, el.previousElementSibling); relabel(); };
+    dn.onclick = function () { if (el.nextElementSibling) pagesEl.insertBefore(el.nextElementSibling, el); relabel(); };
+    mv.appendChild(up); mv.appendChild(dn); el.appendChild(mv);
+    pagesEl.appendChild(el);
+  }
+
+  function load(f) {
+    file = f; busy = true; total = 0; pagesEl.innerHTML = ''; enable(false);
+    work.hidden = false; UT.$('#fname').textContent = f.name; setProgress(0);
+    msg.className = 'status'; msg.textContent = 'Reading your PDF…';
+    UT.lib('pdfjs').then(function () { return UT.read(f); }).then(function (buf) {
+      return pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+    }).then(function (pdf) {
+      total = pdf.numPages;
+      var chain = Promise.resolve();
+      for (var i = 1; i <= total; i++) (function (n) {
+        chain = chain.then(function () { return pdf.getPage(n); }).then(function (page) {
+          var vp = page.getViewport({ scale: 0.35 }), c = document.createElement('canvas');
+          c.width = vp.width; c.height = vp.height;
+          return page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise.then(function () {
+            addThumb(c, n - 1); relabel();
+            setProgress(Math.round(n / total * 100)); msg.textContent = 'Preparing page ' + n + ' of ' + total + '…';
+          });
+        });
+      })(i);
+      return chain;
+    }).then(function () {
+      busy = false; setProgress(null); enable(true);
+      msg.textContent = total + (total === 1 ? ' page.' : ' pages.') + ' Drag a page, or use its Earlier and Later buttons.';
+      return UT.lib('sortable').then(function () {
+        if (sortable) sortable.destroy();
+        sortable = new Sortable(pagesEl, { animation: 150, filter: 'button', preventOnFilter: false, delay: 150, delayOnTouchOnly: true, ghostClass: 'sortable-ghost', onEnd: relabel });
+      }, function () { msg.textContent = total + ' pages. Dragging is unavailable right now. Use the Earlier and Later buttons.'; });
+    }).catch(function (e) { busy = false; setProgress(null); UT.fail(msg, /pdf/i.test(e.name + e.message) && !/library/i.test(e.message) ? new Error('This file could not be read as a PDF. It may be damaged or password protected. Try another file.') : e); });
+  }
+
+  UT.$('#reverse').onclick = function () { items().reverse().forEach(function (el) { pagesEl.appendChild(el); }); relabel(); };
+  UT.$('#reset').onclick = function () { items().sort(function (a, b) { return a.dataset.src - b.dataset.src; }).forEach(function (el) { pagesEl.appendChild(el); }); relabel(); };
+
+  function build() {
+    var ord = order(), out;
+    return UT.lib('pdflib').then(function () { return UT.read(file); })
+      .then(function (buf) { return PDFLib.PDFDocument.load(buf, { ignoreEncryption: true }); })
+      .then(function (src) { return PDFLib.PDFDocument.create().then(function (d) { out = d; return out.copyPages(src, ord); }); })
+      .then(function (pages) { pages.forEach(function (p) { out.addPage(p); }); return out.save(); })
+      .then(function (bytes) { return new Blob([bytes], { type: 'application/pdf' }); });
+  }
+  function run(after) {
+    enable(false); msg.className = 'status'; msg.textContent = 'Building your PDF…';
+    var win = after === 'open' ? window.open('', '_blank') : null;
+    build().then(function (blob) {
+      var name = file.name.replace(/\.pdf$/i, '') + '-reordered.pdf';
+      if (after === 'open') {
+        var url = URL.createObjectURL(blob);
+        if (win) win.location.href = url; else window.open(url, '_blank');
+        setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+        msg.textContent = 'Opened in a new tab. If nothing appeared, allow pop-ups or use Download PDF.';
+      } else { UT.save(blob, name); UT.toast('Downloaded'); msg.textContent = 'Done. ' + name + ' has been downloaded.'; }
+    }).catch(function (e) { if (win) win.close(); UT.fail(msg, e); }).then(function () { enable(true); });
+  }
+  UT.$('#dl').onclick = function () { run('save'); };
+  UT.$('#open').onclick = function () { run('open'); };
+
+})();
+</script>
+</body>
+</html>

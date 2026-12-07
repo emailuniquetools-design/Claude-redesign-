@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF to poster – Unique Tools</title>
+<meta name="description" content="Split one page across several sheets to print a large poster.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body style="--cat:#d23b2a">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">PDF · </span>PDF to poster</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">PDF to poster</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Choose a PDF and the paper you will print on. Each page is enlarged and cut into sheets you can tape together.</p>
+
+  <label class="drop" id="drop">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+    <span class="drop-title">Add a PDF</span>
+    <span class="drop-hint">Drop it here or tap to choose. It stays on your device.</span>
+    <input type="file" accept="application/pdf,.pdf">
+  </label>
+
+  <section class="panel" id="opts" hidden style="margin-top:16px">
+    <h2 class="panel-title" id="fname">File</h2>
+    <div class="grid2">
+      <div class="field">
+        <label for="paper">Print each sheet on</label>
+        <select id="paper">
+          <option value="tabloid-portrait">Tabloid portrait (11 × 17 in)</option>
+          <option value="tabloid-landscape">Tabloid landscape (17 × 11 in)</option>
+          <option value="letter-portrait">Letter portrait (8.5 × 11 in)</option>
+          <option value="letter-landscape">Letter landscape (11 × 8.5 in)</option>
+          <option value="legal">Legal (8.5 × 14 in)</option>
+          <option value="a4">A4 (210 × 297 mm)</option>
+          <option value="a3">A3 (297 × 420 mm)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="ov">Overlap between sheets (mm)</label>
+        <input id="ov" type="number" min="0" max="50" value="5" inputmode="numeric">
+        <small>Extra edge so the sheets line up when taped.</small>
+      </div>
+      <div class="field">
+        <label for="cols">Sheets across</label>
+        <input id="cols" type="number" min="1" max="10" value="2" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label for="rows">Sheets down</label>
+        <input id="rows" type="number" min="1" max="10" value="1" inputmode="numeric">
+      </div>
+    </div>
+    <p class="status" id="sum" aria-live="polite"></p>
+    <div class="sunk" id="diagram" aria-hidden="true" style="margin-top:12px"></div>
+    <div class="btn-row">
+      <button class="btn primary" id="all" type="button">Download all sheets as one PDF</button>
+      <button class="btn" id="sep" type="button">Download one PDF per page (ZIP)</button>
+    </div>
+    <div class="progress" id="prog" hidden style="margin-top:14px"><i></i></div>
+    <div id="msg" class="status" role="status" aria-live="polite" style="margin-top:10px"></div>
+  </section>
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  var PAPER = {
+    'letter-portrait': [612, 792], 'letter-landscape': [792, 612], 'legal': [612, 1008],
+    'tabloid-portrait': [792, 1224], 'tabloid-landscape': [1224, 792], 'a4': [595, 842], 'a3': [842, 1191]
+  };
+  var MM = 72 / 25.4;
+  var file = null, base = 'poster', src = null, sizes = [];
+  var msg = UT.$('#msg'), prog = UT.$('#prog');
+
+  function clampInt(el, lo, hi) { var v = parseInt(el.value, 10); if (isNaN(v)) v = lo; v = Math.max(lo, Math.min(hi, v)); return v; }
+  function params() {
+    var p = PAPER[UT.$('#paper').value];
+    return { tw: p[0], th: p[1], cols: clampInt(UT.$('#cols'), 1, 10), rows: clampInt(UT.$('#rows'), 1, 10), ov: clampInt(UT.$('#ov'), 0, 50) * MM };
+  }
+
+  /* Where each sheet shows the enlarged page. Origin is the sheet's bottom-left (PDF coordinates). */
+  function layout(pw, ph, P) {
+    var stepX = P.tw - P.ov, stepY = P.th - P.ov;
+    var gridW = P.cols * P.tw - (P.cols - 1) * P.ov, gridH = P.rows * P.th - (P.rows - 1) * P.ov;
+    var scale = Math.min(gridW / pw, gridH / ph);
+    var w = pw * scale, h = ph * scale, mx = (gridW - w) / 2, my = (gridH - h) / 2;
+    var tiles = [];
+    for (var r = 0; r < P.rows; r++) for (var c = 0; c < P.cols; c++) {
+      tiles.push({ r: r, c: c, x: -c * stepX + mx, y: P.th + r * stepY - (my + h), w: w, h: h });
+    }
+    return { tiles: tiles, w: w, h: h, gridW: gridW, gridH: gridH, scale: scale };
+  }
+
+  function inches(pt) { return (pt / 72).toFixed(1); }
+
+  function refresh() {
+    if (!src) return;
+    var P = params(), L = layout(sizes[0][0], sizes[0][1], P), n = sizes.length, per = P.cols * P.rows;
+    UT.$('#sum').textContent = per + (per === 1 ? ' sheet' : ' sheets') + ' per page, ' + (per * n) + ' in total. Finished poster about ' + inches(L.w) + ' × ' + inches(L.h) + ' in' + (n > 1 ? ' (page 1)' : '') + '.';
+    var dg = UT.$('#diagram'), W = 100 / P.gridW, H = 100 / P.gridH;
+    var html = '<div style="position:relative;width:100%;max-width:360px;margin:0 auto;aspect-ratio:' + P.gridW.toFixed(1) + '/' + P.gridH.toFixed(1) + ';background:#fff;border:1.5px solid var(--line)">';
+    html += '<div style="position:absolute;left:' + ((P.gridW - L.w) / 2 * W) + '%;top:' + ((P.gridH - L.h) / 2 * H) + '%;width:' + (L.w * W) + '%;height:' + (L.h * H) + '%;background:var(--brand-wash)"></div>';
+    for (var r = 0; r < P.rows; r++) for (var c = 0; c < P.cols; c++) {
+      html += '<div style="position:absolute;left:' + (c * (P.tw - P.ov) * W) + '%;top:' + (r * (P.th - P.ov) * H) + '%;width:' + (P.tw * W) + '%;height:' + (P.th * H) + '%;border:1.5px solid var(--cat);box-sizing:border-box;display:grid;place-items:center;font:600 13px var(--text);color:var(--ink)">' + (r * P.cols + c + 1) + '</div>';
+    }
+    dg.innerHTML = html + '</div>';
+  }
+  ['paper', 'ov', 'cols', 'rows'].forEach(function (id) { UT.$('#' + id).addEventListener('input', refresh); });
+
+  UT.drop(UT.$('#drop'), { accept: ['application/pdf', '.pdf'], onFiles: function (f) {
+    file = f[0]; base = file.name.replace(/\.pdf$/i, '') || 'poster'; src = null;
+    msg.className = 'status'; msg.textContent = 'Reading PDF…'; UT.$('#opts').hidden = false;
+    UT.$('#fname').textContent = file.name + ' (' + UT.bytes(file.size) + ')';
+    UT.lib('pdflib').then(function () { return UT.read(file); })
+      .then(function (buf) { return PDFLib.PDFDocument.load(buf, { ignoreEncryption: true }); })
+      .then(function (doc) {
+        src = doc; sizes = doc.getPages().map(function (p) { var s = p.getSize(); return [s.width, s.height]; });
+        msg.textContent = doc.getPageCount() + (doc.getPageCount() === 1 ? ' page' : ' pages') + ' found.';
+        UT.$('#sep').hidden = doc.getPageCount() < 2; refresh();
+      })
+      .catch(function (e) { src = null; UT.fail(msg, new Error('Could not open this PDF. It may be damaged or password protected.')); });
+  } });
+
+  /* Build a PDF with tiles for the given page indexes. */
+  function build(indexes, onStep) {
+    var P = params(), out;
+    return PDFLib.PDFDocument.create().then(function (doc) {
+      out = doc;
+      return out.embedPdf(src, indexes);
+    }).then(function (emb) {
+      emb.forEach(function (ep, k) {
+        var L = layout(sizes[indexes[k]][0], sizes[indexes[k]][1], P);
+        L.tiles.forEach(function (t) {
+          var pg = out.addPage([P.tw, P.th]);
+          pg.drawPage(ep, { x: t.x, y: t.y, width: t.w, height: t.h });
+        });
+        if (onStep) onStep(k + 1, emb.length);
+      });
+      return out.save();
+    });
+  }
+
+  function busy(on) { UT.$('#all').disabled = on; UT.$('#sep').disabled = on; prog.hidden = !on; if (on) prog.firstElementChild.style.width = '0'; }
+
+  UT.$('#all').onclick = function () {
+    if (!src) return; busy(true); msg.className = 'status'; msg.textContent = 'Cutting pages into sheets…';
+    build(src.getPageIndices(), function (i, n) { prog.firstElementChild.style.width = Math.round(i / n * 100) + '%'; })
+      .then(function (bytes) { UT.save(new Blob([bytes], { type: 'application/pdf' }), base + '-poster.pdf'); msg.textContent = 'Done. Downloaded ' + base + '-poster.pdf'; UT.toast('Downloaded'); })
+      .catch(function (e) { UT.fail(msg, e); }).then(function () { busy(false); });
+  };
+
+  UT.$('#sep').onclick = function () {
+    if (!src) return; busy(true); msg.className = 'status'; msg.textContent = 'Cutting pages into sheets…';
+    var files = [], n = src.getPageCount(), chain = UT.lib('jszip');
+    function pad(i) { i = String(i); while (i.length < String(n).length) i = '0' + i; return i; }
+    for (var i = 0; i < n; i++) (function (i) {
+      chain = chain.then(function () { return build([i]); }).then(function (bytes) {
+        files.push([base + '-page-' + pad(i + 1) + '.pdf', bytes]); prog.firstElementChild.style.width = Math.round((i + 1) / n * 100) + '%';
+      });
+    })(i);
+    chain.then(function () {
+      var z = new JSZip(); files.forEach(function (f) { z.file(f[0], f[1]); });
+      return z.generateAsync({ type: 'blob' });
+    }).then(function (b) { UT.save(b, base + '-poster-pages.zip'); msg.textContent = 'Done. Downloaded ' + base + '-poster-pages.zip'; UT.toast('Downloaded'); })
+      .catch(function (e) { UT.fail(msg, e); }).then(function () { busy(false); });
+  };
+})();
+</script>
+</body>
+</html>

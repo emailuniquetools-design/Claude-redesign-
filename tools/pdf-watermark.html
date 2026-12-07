@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF watermark – Unique Tools</title>
+<meta name="description" content="Stamp text across every page of a PDF.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body style="--cat:#d23b2a">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">PDF · </span>PDF watermark</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">PDF watermark</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Add a PDF, then stamp your own text or a logo image across every page. Check the preview before you download.</p>
+
+  <label class="drop" id="dropPdf">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+    <span class="drop-title" id="pdfTitle">Add a PDF</span>
+    <span class="drop-hint" id="pdfHint">Drop it here or tap to choose a file.</span>
+    <input type="file" accept="application/pdf,.pdf">
+  </label>
+
+  <section class="panel" id="work" hidden style="margin-top:16px">
+    <h2 class="panel-title">Watermark</h2>
+    <div class="field">
+      <span class="label" id="kindLabel">Type</span>
+      <div class="seg" id="kind" role="group" aria-labelledby="kindLabel">
+        <button type="button" data-v="text" aria-pressed="true">Text</button>
+        <button type="button" data-v="image">Image</button>
+      </div>
+    </div>
+
+    <div id="textBox">
+      <div class="field"><label for="txt">Text</label><input type="text" id="txt" value="DRAFT" maxlength="80" autocomplete="off"></div>
+      <div class="grid2">
+        <div class="field"><label for="color">Color</label><input type="color" id="color" value="#666666"></div>
+        <div class="field"><label for="rot">Angle: <span id="rotv">-45</span> degrees</label><input type="range" id="rot" min="-90" max="90" value="-45"></div>
+      </div>
+    </div>
+
+    <div id="imgBox" hidden>
+      <label class="drop" id="dropImg" style="padding:20px">
+        <span class="drop-title" id="imgTitle">Add a watermark image</span>
+        <span class="drop-hint" id="imgHint">PNG with a transparent background works best. JPG and other pictures work too.</span>
+        <input type="file" accept="image/*">
+      </label>
+    </div>
+
+    <div class="grid2" style="margin-top:14px">
+      <div class="field"><label for="op">Opacity: <span id="opv">30</span>%</label><input type="range" id="op" min="5" max="100" value="30"></div>
+      <div class="field"><label for="sc">Size: <span id="scv">40</span>% of page width</label><input type="range" id="sc" min="10" max="100" value="40"></div>
+    </div>
+    <div class="field">
+      <label for="pos">Position</label>
+      <select id="pos">
+        <option value="center">Center</option>
+        <option value="topleft">Top left corner</option>
+        <option value="topright">Top right corner</option>
+        <option value="bottomleft">Bottom left corner</option>
+        <option value="bottomright">Bottom right corner</option>
+        <option value="tile">Repeat across the page</option>
+      </select>
+    </div>
+
+    <h2 class="panel-title" style="margin-top:20px">Preview of page 1</h2>
+    <div class="preview"><canvas id="cv" width="300" height="400" aria-label="Preview of the first page with the watermark"></canvas></div>
+
+    <div class="btn-row">
+      <button class="btn primary" id="go" type="button" disabled>Download watermarked PDF</button>
+    </div>
+    <div id="prog" hidden style="margin-top:12px"><div class="progress"><i id="bar"></i></div></div>
+    <div id="msg" class="status" role="status" style="margin-top:12px"></div>
+  </section>
+
+  <style>
+    #cv { border: 1.5px solid var(--line); background: #fff; max-width: 100%; height: auto; }
+  </style>
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  var pdfFile = null, base = null, wm = null, wmImg = null, pages = 0, imgUrl = null;
+  var work = UT.$('#work'), msg = UT.$('#msg'), go = UT.$('#go'), cv = UT.$('#cv'), ctx = cv.getContext('2d');
+  var kind = UT.seg(UT.$('#kind'), function (v) { UT.$('#textBox').hidden = v !== 'text'; UT.$('#imgBox').hidden = v !== 'image'; rebuild(); });
+  var MARGIN = 36; // points from the page edge for corner positions
+
+  UT.drop(UT.$('#dropPdf'), { accept: ['application/pdf', '.pdf'], onFiles: function (f) { loadPdf(f[0]); } });
+  UT.drop(UT.$('#dropImg'), { accept: ['image/'], onFiles: function (f) { loadImg(f[0]); } });
+
+  ['txt', 'color', 'rot', 'op', 'sc', 'pos'].forEach(function (id) {
+    UT.$('#' + id).addEventListener('input', function () {
+      UT.$('#rotv').textContent = UT.$('#rot').value; UT.$('#opv').textContent = UT.$('#op').value; UT.$('#scv').textContent = UT.$('#sc').value;
+      rebuild();
+    });
+  });
+  UT.$('#pos').addEventListener('change', draw);
+
+  function setProgress(p) { UT.$('#prog').hidden = p === null; UT.$('#bar').style.width = (p || 0) + '%'; }
+  function ready() { return !!pdfFile && !!wm; }
+
+  /* Watermark bitmap: text is drawn into a canvas (so any alphabet works), images are downscaled. */
+  function rebuild() {
+    wm = null;
+    if (kind.get() === 'text') {
+      var t = UT.$('#txt').value.trim();
+      if (t) {
+        var size = 160, m = document.createElement('canvas'), mc = m.getContext('2d');
+        mc.font = '700 ' + size + 'px "Instrument Sans", Arial, sans-serif';
+        var tw = Math.ceil(mc.measureText(t).width), th = Math.ceil(size * 1.3), pad = 20;
+        var a = UT.$('#rot').value * Math.PI / 180, ca = Math.abs(Math.cos(a)), sa = Math.abs(Math.sin(a));
+        var w = tw + pad * 2, h = th + pad * 2;
+        var W = Math.ceil(w * ca + h * sa), H = Math.ceil(w * sa + h * ca);
+        var s = Math.min(1, 3000 / Math.max(W, H));
+        m.width = Math.ceil(W * s); m.height = Math.ceil(H * s);
+        mc = m.getContext('2d'); mc.scale(s, s);
+        mc.translate(W / 2, H / 2); mc.rotate(a);
+        mc.font = '700 ' + size + 'px "Instrument Sans", Arial, sans-serif';
+        mc.fillStyle = UT.$('#color').value; mc.textAlign = 'center'; mc.textBaseline = 'middle';
+        mc.fillText(t, 0, 0);
+        wm = m;
+      }
+    } else if (wmImg) {
+      var k = Math.min(1, 2000 / Math.max(wmImg.naturalWidth, wmImg.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(wmImg.naturalWidth * k)); c.height = Math.max(1, Math.round(wmImg.naturalHeight * k));
+      c.getContext('2d').drawImage(wmImg, 0, 0, c.width, c.height);
+      wm = c;
+    }
+    go.disabled = !ready();
+    if (work.hidden === false && !wm) msg.textContent = kind.get() === 'text' ? 'Type the text to stamp.' : 'Add a watermark image to continue.';
+    else if (pdfFile) msg.textContent = pages ? pages + (pages === 1 ? ' page' : ' pages') + ' will be stamped.' : '';
+    draw();
+  }
+
+  /* Rectangles (top-left origin, in page units) where the watermark is drawn. */
+  function place(pw, ph) {
+    var w = pw * UT.$('#sc').value / 100, h = w * wm.height / wm.width, pos = UT.$('#pos').value, r = [];
+    if (pos === 'tile') {
+      for (var y = 0; y < ph; y += h) for (var x = 0; x < pw; x += w) r.push({ x: x, y: y, w: w, h: h });
+      return r;
+    }
+    var x0 = pos.indexOf('left') >= 0 ? MARGIN : pos.indexOf('right') >= 0 ? pw - w - MARGIN : (pw - w) / 2;
+    var y0 = pos.indexOf('top') >= 0 ? MARGIN : pos.indexOf('bottom') >= 0 ? ph - h - MARGIN : (ph - h) / 2;
+    return [{ x: x0, y: y0, w: w, h: h }];
+  }
+
+  function draw() {
+    if (!base) return;
+    cv.width = base.width; cv.height = base.height;
+    ctx.drawImage(base, 0, 0);
+    if (!wm) return;
+    var k = base.width / base.ptW;
+    ctx.save(); ctx.globalAlpha = UT.$('#op').value / 100;
+    place(base.ptW, base.ptH).forEach(function (r) { ctx.drawImage(wm, r.x * k, r.y * k, r.w * k, r.h * k); });
+    ctx.restore();
+  }
+
+  function loadPdf(f) {
+    pdfFile = f; base = null; pages = 0; work.hidden = false; go.disabled = true;
+    UT.$('#pdfTitle').textContent = f.name; UT.$('#pdfHint').textContent = 'Tap to choose a different PDF.';
+    msg.className = 'status'; msg.textContent = 'Reading your PDF…';
+    UT.lib('pdfjs').then(function () { return UT.read(f); }).then(function (buf) {
+      return pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+    }).then(function (pdf) {
+      pages = pdf.numPages;
+      return pdf.getPage(1).then(function (page) {
+        var v1 = page.getViewport({ scale: 1 }), k = Math.min(900 / v1.width, 1.5), vp = page.getViewport({ scale: k });
+        var c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+        c.ptW = v1.width; c.ptH = v1.height;
+        return page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise.then(function () { base = c; });
+      });
+    }).then(function () { rebuild(); })
+      .catch(function (e) {
+        if (/library/i.test(e.message)) { UT.fail(msg, e); rebuild(); return; }
+        pdfFile = null; go.disabled = true;
+        UT.fail(msg, new Error('This file could not be read as a PDF. It may be damaged or password protected. Try another file.'));
+      });
+  }
+
+  function loadImg(f) {
+    if (imgUrl) URL.revokeObjectURL(imgUrl);
+    imgUrl = URL.createObjectURL(f);
+    UT.image(imgUrl).then(function (img) {
+      wmImg = img; UT.$('#imgTitle').textContent = f.name; UT.$('#imgHint').textContent = 'Tap to choose a different image.'; rebuild();
+    }, function (e) { wmImg = null; UT.fail(msg, e); rebuild(); });
+  }
+
+  go.onclick = function () {
+    go.disabled = true; msg.className = 'status'; msg.textContent = 'Applying the watermark…'; setProgress(5);
+    var wmBytes;
+    UT.canvasBlob(wm, 'image/png').then(function (b) { return UT.read(b); }).then(function (b) { wmBytes = b; return UT.lib('pdflib'); })
+      .then(function () { return UT.read(pdfFile); })
+      .then(function (buf) { return PDFLib.PDFDocument.load(buf, { ignoreEncryption: true }); })
+      .then(function (doc) {
+        return doc.embedPng(wmBytes).then(function (img) {
+          var op = UT.$('#op').value / 100, list = doc.getPages();
+          list.forEach(function (page) {
+            var s = page.getSize();
+            place(s.width, s.height).forEach(function (r) {
+              page.drawImage(img, { x: r.x, y: s.height - r.y - r.h, width: r.w, height: r.h, opacity: op });
+            });
+          });
+          setProgress(70);
+          return doc.save();
+        });
+      })
+      .then(function (bytes) {
+        UT.save(new Blob([bytes], { type: 'application/pdf' }), pdfFile.name.replace(/\.pdf$/i, '') + '-watermarked.pdf');
+        UT.toast('Downloaded'); msg.textContent = 'Done. The watermarked PDF has been downloaded.';
+      })
+      .catch(function (e) { UT.fail(msg, e); })
+      .then(function () { setProgress(null); go.disabled = !ready(); });
+  };
+
+})();
+</script>
+</body>
+</html>

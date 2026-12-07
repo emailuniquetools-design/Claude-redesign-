@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image to icon – Unique Tools</title>
+<meta name="description" content="Make icon files in the sizes apps and sites ask for.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+
+.sizes { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.thumb .ic { display: grid; place-items: center; height: 96px; background: #fff; border: 1px solid var(--line); border-radius: 6px; }
+.thumb .ic img { width: auto; height: auto; max-width: 100%; max-height: 100%; image-rendering: auto; background: none; border-radius: 0; }
+.src { display: flex; gap: 14px; align-items: center; }
+.src img { width: 72px; height: 72px; object-fit: contain; border-radius: 8px; border: 1.5px solid var(--line); background: #fff; }
+
+</style>
+</head>
+<body style="--cat:#0b8a67">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">Images · </span>Image to icon</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">Image to icon</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Choose a picture, tick the icon sizes you need, and download them as PNG, WebP, JPG or a real ICO file.</p>
+
+  <label class="drop" id="drop">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+    <span class="drop-title">Choose a picture</span>
+    <span class="drop-hint">Drop it here or tap to pick one. JPG, PNG, GIF and WebP work.</span>
+    <input type="file" accept="image/*">
+  </label>
+
+  <div id="work" hidden>
+    <section class="panel" style="margin-top:16px">
+      <div class="src"><img id="pic" alt="Your picture"><div><b id="pname" style="word-break:break-all"></b><div class="status" id="pmeta"></div></div></div>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">Icon sizes</h2>
+      <div class="sizes" id="sizes" role="group" aria-label="Icon sizes">
+        <label class="check"><input type="checkbox" value="16" checked> 16 × 16</label>
+        <label class="check"><input type="checkbox" value="32" checked> 32 × 32</label>
+        <label class="check"><input type="checkbox" value="48" checked> 48 × 48</label>
+        <label class="check"><input type="checkbox" value="64" checked> 64 × 64</label>
+        <label class="check"><input type="checkbox" value="128" checked> 128 × 128</label>
+        <label class="check"><input type="checkbox" value="256"> 256 × 256</label>
+      </div>
+      <div class="grid2" style="margin-top:12px">
+        <div class="field"><label for="fmt">Save as</label>
+          <select id="fmt">
+            <option value="png">PNG (recommended)</option>
+            <option value="ico">ICO (Windows icon, all sizes in one file)</option>
+            <option value="webp">WebP</option>
+            <option value="jpg">JPG (no see-through areas)</option>
+          </select>
+        </div>
+        <div class="field"><label for="fit">Non-square pictures</label>
+          <select id="fit">
+            <option value="contain">Fit inside the square</option>
+            <option value="cover">Fill the square (crops the edges)</option>
+          </select>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" id="go" type="button">Make icons</button>
+        <button class="btn quiet" id="again" type="button">Choose another picture</button>
+      </div>
+      <div class="progress" id="prog" hidden style="margin-top:12px"><i></i></div>
+      <div id="err" class="status" role="status" aria-live="polite" style="margin-top:12px"></div>
+    </section>
+
+    <section class="panel" id="res" hidden>
+      <h2 class="panel-title">Your icons</h2>
+      <div class="thumbs" id="grid"></div>
+      <div class="btn-row" id="bulk"></div>
+    </section>
+  </div>
+
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+
+(function () {
+  'use strict';
+  var $ = UT.$, img = null, base = 'icon', url = null, items = [], busy = false;
+  var err = $('#err'), prog = $('#prog');
+  var MIME = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', ico: 'image/png' };
+
+  UT.drop($('#drop'), { accept: 'image/', onFiles: function (f) { load(f[0]); } });
+
+  function load(file) {
+    UT.image(file).then(function (im) {
+      if (url) URL.revokeObjectURL(url);
+      img = im; url = im.src; base = file.name.replace(/\.[^.]+$/, '') || 'icon';
+      $('#pic').src = url; $('#pname').textContent = file.name;
+      $('#pmeta').textContent = im.naturalWidth + ' × ' + im.naturalHeight + ' px · ' + UT.bytes(file.size);
+      $('#work').hidden = false; $('#drop').hidden = true; clearResults();
+      err.className = 'status'; err.textContent = '';
+    }).catch(function (e) { UT.toast(e.message); });
+  }
+
+  function clearResults() {
+    items.forEach(function (i) { URL.revokeObjectURL(i.url); });
+    items = []; $('#grid').innerHTML = ''; $('#bulk').innerHTML = ''; $('#res').hidden = true;
+  }
+
+  function sizes() { return UT.$$('#sizes input:checked').map(function (c) { return +c.value; }); }
+
+  function render(size, fmt, fit) {
+    var c = document.createElement('canvas'); c.width = c.height = size;
+    var g = c.getContext('2d'), w = img.naturalWidth, h = img.naturalHeight;
+    g.imageSmoothingQuality = 'high';
+    if (fmt === 'jpg') { g.fillStyle = '#fff'; g.fillRect(0, 0, size, size); }
+    var k = fit === 'cover' ? Math.max(size / w, size / h) : Math.min(size / w, size / h);
+    var dw = w * k, dh = h * k;
+    g.drawImage(img, (size - dw) / 2, (size - dh) / 2, dw, dh);
+    return UT.canvasBlob(c, MIME[fmt], 0.92);
+  }
+
+  /* Build a real .ico file holding PNG-compressed images. */
+  function buildIco(list) {
+    return Promise.all(list.map(function (i) { return i.blob.arrayBuffer(); })).then(function (bufs) {
+      var n = list.length, head = 6 + 16 * n, total = head;
+      bufs.forEach(function (b) { total += b.byteLength; });
+      var out = new Uint8Array(total), dv = new DataView(out.buffer), off = head;
+      dv.setUint16(2, 1, true); dv.setUint16(4, n, true);
+      list.forEach(function (it, k) {
+        var p = 6 + 16 * k, s = it.size >= 256 ? 0 : it.size;
+        out[p] = s; out[p + 1] = s; dv.setUint16(p + 4, 1, true); dv.setUint16(p + 6, 32, true);
+        dv.setUint32(p + 8, bufs[k].byteLength, true); dv.setUint32(p + 12, off, true);
+        out.set(new Uint8Array(bufs[k]), off); off += bufs[k].byteLength;
+      });
+      return new Blob([out], { type: 'image/x-icon' });
+    });
+  }
+
+  function name(size, fmt) { return base + '-' + size + 'x' + size + '.' + fmt; }
+
+  $('#go').onclick = function () {
+    if (busy || !img) return;
+    var list = sizes(), fmt = $('#fmt').value, fit = $('#fit').value;
+    if (!list.length) { UT.fail(err, new Error('No size is selected. Tick at least one icon size, then tap Make icons.')); return; }
+    err.className = 'status'; err.textContent = '';
+    busy = true; clearResults(); prog.hidden = false; prog.firstElementChild.style.width = '0';
+    var chain = Promise.resolve();
+    list.forEach(function (size, n) {
+      chain = chain.then(function () { return render(size, fmt, fit); }).then(function (b) {
+        items.push({ size: size, blob: b, url: URL.createObjectURL(b) });
+        prog.firstElementChild.style.width = Math.round((n + 1) / list.length * 100) + '%';
+      });
+    });
+    chain.then(function () { show(fmt); }).catch(function (e) { UT.fail(err, e); }).then(function () { busy = false; prog.hidden = true; });
+  };
+
+  function show(fmt) {
+    var grid = $('#grid'), bulk = $('#bulk');
+    items.forEach(function (it, n) {
+      var d = document.createElement('div'); d.className = 'thumb';
+      d.innerHTML = '<div class="ic"><img alt="Icon preview at ' + it.size + ' by ' + it.size + ' pixels" width="' + it.size + '" height="' + it.size + '" src="' + it.url + '"></div>' +
+        '<div class="cap">' + it.size + ' × ' + it.size + ' · ' + UT.bytes(it.blob.size) + '</div>';
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.textContent = 'Download';
+      b.onclick = function () {
+        if (fmt === 'ico') buildIco([it]).then(function (x) { UT.save(x, name(it.size, 'ico')); UT.toast('Downloaded'); });
+        else { UT.save(it.blob, name(it.size, fmt)); UT.toast('Downloaded'); }
+      };
+      d.appendChild(b); grid.appendChild(d);
+    });
+    if (fmt === 'ico') {
+      var big = items.filter(function (i) { return i.size <= 256; });
+      var one = document.createElement('button'); one.type = 'button'; one.className = 'btn primary'; one.textContent = 'Download one ICO with all sizes';
+      one.onclick = function () { buildIco(big).then(function (x) { UT.save(x, base + '.ico'); UT.toast('Downloaded'); }); };
+      bulk.appendChild(one);
+    }
+    if (items.length > 1) {
+      var z = document.createElement('button'); z.type = 'button'; z.className = fmt === 'ico' ? 'btn quiet' : 'btn primary'; z.textContent = 'Download all as ZIP';
+      z.onclick = function () { zip(fmt, z); };
+      bulk.appendChild(z);
+    }
+    $('#res').hidden = false;
+  }
+
+  function zip(fmt, btn) {
+    btn.disabled = true;
+    UT.lib('jszip').then(function () {
+      var Z = new JSZip(), jobs = items.map(function (it) {
+        if (fmt === 'ico') return buildIco([it]).then(function (x) { Z.file(name(it.size, 'ico'), x); });
+        Z.file(name(it.size, fmt), it.blob); return null;
+      });
+      return Promise.all(jobs).then(function () { return Z.generateAsync({ type: 'blob' }); });
+    }).then(function (b) { UT.save(b, base + '-icons.zip'); UT.toast('Downloaded'); })
+      .catch(function (e) { UT.fail(err, new Error('The ZIP tool could not load. Check your connection and try again, or download the icons one at a time.')); })
+      .then(function () { btn.disabled = false; });
+  }
+
+  $('#again').onclick = function () {
+    clearResults(); if (url) URL.revokeObjectURL(url); url = null; img = null;
+    $('#work').hidden = true; $('#drop').hidden = false;
+  };
+})();
+
+</script>
+</body>
+</html>

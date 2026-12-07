@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Website source viewer – Unique Tools</title>
+<meta name="description" content="See the HTML, CSS and JavaScript behind any web address.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body style="--cat:#1e5ee0">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">HTML and code · </span>Website source viewer</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">Website source viewer</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Type a web address to see the HTML, CSS and JavaScript the page is built from.</p>
+
+  <section class="panel">
+    <form id="form" class="inline" novalidate>
+      <div class="field"><label for="url">Web address</label>
+        <input type="url" id="url" placeholder="https://example.com" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <button class="btn primary" id="go" type="submit">Fetch source</button>
+    </form>
+    <label class="check" style="margin-top:10px"><input type="checkbox" id="wrap" checked> Wrap long lines</label>
+    <div class="note" style="margin-top:12px">Your browser fetches the page directly. Many sites block this. When one does, the tool retries through a free public relay (allorigins.win), which then sees the address you typed. Pages that need a login cannot be read.</div>
+    <div class="progress" id="bar" hidden style="margin-top:12px"><i></i></div>
+    <div id="msg" class="status" role="status" aria-live="polite" style="margin-top:12px"></div>
+  </section>
+
+  <div id="results" hidden>
+    <section class="panel" data-kind="html"><h2 class="panel-title">HTML</h2><div class="srcs"></div></section>
+    <section class="panel" data-kind="css"><h2 class="panel-title">CSS</h2><div class="srcs"></div></section>
+    <section class="panel" data-kind="js"><h2 class="panel-title">JavaScript</h2><div class="srcs"></div></section>
+  </div>
+</main>
+
+<style>
+  .src { margin: 0 0 16px; }
+  .src:last-child { margin-bottom: 0; }
+  .src-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .src-head .name { flex: 1 1 200px; min-width: 0; font-weight: 600; font-size: 14px; word-break: break-all; }
+  .src .out { max-height: 360px; }
+  .nowrap .out { white-space: pre; word-break: normal; }
+</style>
+<script src="../assets/kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  var form = UT.$('#form'), urlIn = UT.$('#url'), go = UT.$('#go'), msg = UT.$('#msg'), results = UT.$('#results');
+  var bar = UT.$('#bar'), fill = UT.$('#bar i');
+  var usedProxy = false;
+
+  function say(t, cls) { msg.className = cls || 'status'; msg.textContent = t; msg.hidden = false; }
+  function tick(done, total) { fill.style.width = Math.round(done / total * 100) + '%'; }
+
+  function normalize(v) {
+    v = v.trim();
+    if (!v) return null;
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(v)) v = 'https://' + v;
+    try { var u = new URL(v); return (u.protocol === 'http:' || u.protocol === 'https:') ? u.href : null; } catch (e) { return null; }
+  }
+
+  function withTimeout(p, ms) {
+    return new Promise(function (res, rej) { var t = setTimeout(function () { rej(new Error('timeout')); }, ms); p.then(function (v) { clearTimeout(t); res(v); }, function (e) { clearTimeout(t); rej(e); }); });
+  }
+
+  // Direct first, then relay. Returns text or throws.
+  function getText(url) {
+    return withTimeout(fetch(url, { credentials: 'omit' }), 15000).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    }).catch(function () {
+      return withTimeout(fetch('https://api.allorigins.win/get?url=' + encodeURIComponent(url)), 20000).then(function (r) {
+        if (!r.ok) throw new Error('relay ' + r.status);
+        return r.json();
+      }).then(function (d) {
+        if (!d || typeof d.contents !== 'string' || !d.contents) throw new Error('empty');
+        usedProxy = true; return d.contents;
+      });
+    });
+  }
+
+  function clearAll() { UT.$$('.srcs', results).forEach(function (s) { s.innerHTML = ''; }); }
+
+  function addSource(kind, label, text) {
+    var box = UT.$('[data-kind="' + kind + '"] .srcs', results);
+    var d = document.createElement('div'); d.className = 'src' + (UT.$('#wrap').checked ? '' : ' nowrap');
+    var head = document.createElement('div'); head.className = 'src-head';
+    var nm = document.createElement('span'); nm.className = 'name'; nm.textContent = label;
+    var cp = document.createElement('button'); cp.type = 'button'; cp.className = 'btn quiet sm'; cp.textContent = 'Copy';
+    cp.setAttribute('aria-label', 'Copy ' + label); cp.onclick = function () { UT.copy(text, 'Copied'); };
+    var dl = document.createElement('button'); dl.type = 'button'; dl.className = 'btn quiet sm'; dl.textContent = 'Download';
+    dl.setAttribute('aria-label', 'Download ' + label);
+    dl.onclick = function () {
+      var base = label.indexOf('http') === 0 ? label.split('?')[0].split('/').pop() : '';
+      var ext = kind === 'html' ? '.html' : kind === 'css' ? '.css' : '.js';
+      UT.save(text, base || ('source' + ext), 'text/plain'); UT.toast('Downloaded');
+    };
+    var pre = document.createElement('pre'); pre.className = 'out'; pre.textContent = text; pre.tabIndex = 0;
+    head.appendChild(nm); head.appendChild(cp); head.appendChild(dl); d.appendChild(head); d.appendChild(pre); box.appendChild(d);
+  }
+
+  function fetchAll(e) {
+    e.preventDefault();
+    var url = normalize(urlIn.value);
+    if (!url) { say('Enter a full web address such as https://example.com.', 'error'); urlIn.focus(); return; }
+    urlIn.value = url; usedProxy = false;
+    go.disabled = true; clearAll(); results.hidden = true; bar.hidden = false; tick(0, 1);
+    say('Fetching the page…');
+    var failed = [];
+    getText(url).then(function (html) {
+      var doc = new DOMParser().parseFromString(html, 'text/html');
+      var base = url;
+      var b = doc.querySelector('base[href]'); if (b) { try { base = new URL(b.getAttribute('href'), url).href; } catch (x) {} }
+      function abs(u) { try { return new URL(u, base).href; } catch (x) { return null; } }
+      var cssLinks = [], jsLinks = [];
+      UT.$$('link[rel~="stylesheet"][href]', doc).forEach(function (l) { var a = abs(l.getAttribute('href')); if (a && cssLinks.indexOf(a) < 0) cssLinks.push(a); });
+      UT.$$('script[src]', doc).forEach(function (s) { var a = abs(s.getAttribute('src')); if (a && jsLinks.indexOf(a) < 0) jsLinks.push(a); });
+      addSource('html', url, html);
+      results.hidden = false;
+      var inlineCss = UT.$$('style', doc).map(function (s) { return s.textContent; }).filter(function (t) { return t.trim(); });
+      var inlineJs = UT.$$('script:not([src])', doc).filter(function (s) { return !s.type || /javascript|module/i.test(s.type); }).map(function (s) { return s.textContent; }).filter(function (t) { return t.trim(); });
+      inlineCss.forEach(function (t, i) { addSource('css', 'Inline style block ' + (i + 1), t); });
+      inlineJs.forEach(function (t, i) { addSource('js', 'Inline script block ' + (i + 1), t); });
+      var jobs = cssLinks.map(function (u) { return ['css', u]; }).concat(jsLinks.map(function (u) { return ['js', u]; }));
+      var done = 0; tick(0, jobs.length || 1);
+      return Promise.all(jobs.map(function (j) {
+        return getText(j[1]).then(function (t) { addSource(j[0], j[1], t); }, function () { failed.push(j[1]); })
+          .then(function () { done++; tick(done, jobs.length); say('Fetching linked files: ' + done + ' of ' + jobs.length + '…'); });
+      })).then(function () {
+        tick(1, 1);
+        ['css', 'js'].forEach(function (k) {
+          var box = UT.$('[data-kind="' + k + '"] .srcs', results);
+          if (!box.children.length) { var p = document.createElement('p'); p.className = 'status'; p.textContent = 'None found on this page.'; box.appendChild(p); }
+        });
+        var text = 'Done. Found ' + cssLinks.length + ' linked stylesheet(s) and ' + jsLinks.length + ' linked script(s).';
+        if (usedProxy) text += ' Some files came through the allorigins.win relay.';
+        if (failed.length) text += ' Could not fetch ' + failed.length + ': ' + failed.join(', ') + '.';
+        say(text, failed.length ? 'note' : 'result');
+      });
+    }).catch(function () {
+      say('Could not get that page. The site may block requests from other websites, may need a login, or the address may be wrong. Check the address, or try another page.', 'error');
+    }).then(function () { go.disabled = false; setTimeout(function () { bar.hidden = true; }, 600); });
+  }
+
+  form.addEventListener('submit', fetchAll);
+  UT.$('#wrap').addEventListener('change', function () { UT.$$('.src', results).forEach(function (s) { s.classList.toggle('nowrap', !UT.$('#wrap').checked); }); });
+  urlIn.focus();
+})();
+</script>
+</body>
+</html>

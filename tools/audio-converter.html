@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audio converter – Unique Tools</title>
+<meta name="description" content="Convert between WAV and MP3.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body style="--cat:#7a4bd4">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">Audio · </span>Audio converter</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">Audio converter</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Choose a WAV or MP3 file and convert it to the other format.</p>
+
+  <label class="drop" id="drop">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+    <span class="drop-title">Choose a WAV or MP3 file</span>
+    <span class="drop-hint">Drop it here or tap to browse.</span>
+    <input type="file" accept=".wav,.mp3,audio/wav,audio/x-wav,audio/mpeg">
+  </label>
+
+  <section class="panel" id="opts" hidden style="margin-top:16px">
+    <p class="label" style="margin:0 0 4px">File</p>
+    <p id="fname" style="margin:0 0 16px;font-weight:600;word-break:break-word"></p>
+
+    <div class="field">
+      <span class="label" id="modeLabel">Convert</span>
+      <div class="seg" id="mode" role="group" aria-labelledby="modeLabel">
+        <button type="button" data-v="mp3" aria-pressed="true">WAV to MP3</button>
+        <button type="button" data-v="wav" aria-pressed="false">MP3 to WAV</button>
+      </div>
+      <small id="modeHint"></small>
+    </div>
+
+    <div class="field" id="rateField" style="max-width:260px">
+      <label for="kbps">MP3 quality</label>
+      <select id="kbps">
+        <option value="96">96 kbps (smaller file)</option>
+        <option value="128" selected>128 kbps (standard)</option>
+        <option value="192">192 kbps (better)</option>
+        <option value="256">256 kbps (high)</option>
+        <option value="320">320 kbps (highest)</option>
+      </select>
+    </div>
+
+    <div class="btn-row" style="margin-top:4px">
+      <button class="btn primary" id="go" type="button">Convert</button>
+    </div>
+    <div class="progress" id="bar" hidden style="margin-top:16px"><i></i></div>
+    <div id="msg" class="status" role="status" aria-live="polite" style="margin-top:12px"></div>
+  </section>
+
+  <section class="panel" id="done" hidden>
+    <h2 class="panel-title">Your converted file</h2>
+    <dl class="kv" style="margin-bottom:14px">
+      <dt>Name</dt><dd id="oname"></dd>
+      <dt>Size</dt><dd id="osize"></dd>
+    </dl>
+    <audio id="player" controls style="width:100%"></audio>
+    <div class="btn-row">
+      <button class="btn primary" id="dl" type="button">Download</button>
+    </div>
+  </section>
+
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  var file = null, outBlob = null, outName = '', outUrl = null, busy = false;
+  var panel = UT.$('#opts'), done = UT.$('#done'), msg = UT.$('#msg'), bar = UT.$('#bar'), go = UT.$('#go');
+  var mode = UT.seg(UT.$('#mode'), syncMode);
+
+  UT.drop(UT.$('#drop'), {
+    accept: ['audio/', '.wav', '.mp3'],
+    onFiles: function (f) {
+      file = f[0];
+      var isMp3 = /\.mp3$/i.test(file.name) || file.type === 'audio/mpeg';
+      mode.set(isMp3 ? 'wav' : 'mp3');
+      UT.$('#fname').textContent = file.name + ' (' + UT.bytes(file.size) + ')';
+      panel.hidden = false; clearOut(); msg.className = 'status'; msg.textContent = '';
+    }
+  });
+
+  function syncMode(v) {
+    UT.$('#rateField').hidden = v !== 'mp3';
+    UT.$('#modeHint').textContent = v === 'mp3' ? 'Use this for a WAV file you want to shrink.' : 'Use this for an MP3 file that an editor or device needs as WAV.';
+  }
+  syncMode('mp3');
+
+  function clearOut() {
+    done.hidden = true;
+    if (outUrl) { URL.revokeObjectURL(outUrl); outUrl = null; }
+    outBlob = null;
+  }
+
+  function progress(p) { bar.firstElementChild.style.width = Math.round(p * 100) + '%'; }
+
+  function decode(ab) {
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return Promise.reject(new Error('This browser cannot read audio files. Open the page in a current Chrome, Edge, Firefox or Safari.'));
+    var ctx = new Ctx();
+    return new Promise(function (res, rej) { ctx.decodeAudioData(ab, res, rej); }).then(
+      function (b) { ctx.close(); return b; },
+      function () { ctx.close(); throw new Error('This file could not be read as audio. Check that it is a complete, undamaged WAV or MP3 file.'); });
+  }
+
+  function clamp16(x) { x = Math.max(-1, Math.min(1, x)); return x < 0 ? x * 0x8000 : x * 0x7FFF; }
+
+  function encodeWav(buf) {
+    var ch = buf.numberOfChannels, len = buf.length, sr = buf.sampleRate;
+    var ab = new ArrayBuffer(44 + len * ch * 2), dv = new DataView(ab);
+    function w(o, s) { for (var i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); }
+    w(0, 'RIFF'); dv.setUint32(4, 36 + len * ch * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+    dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, ch, true);
+    dv.setUint32(24, sr, true); dv.setUint32(28, sr * ch * 2, true); dv.setUint16(32, ch * 2, true); dv.setUint16(34, 16, true);
+    w(36, 'data'); dv.setUint32(40, len * ch * 2, true);
+    var data = [], c, i, off = 44;
+    for (c = 0; c < ch; c++) data.push(buf.getChannelData(c));
+    for (i = 0; i < len; i++) for (c = 0; c < ch; c++) { dv.setInt16(off, clamp16(data[c][i]), true); off += 2; }
+    return new Blob([ab], { type: 'audio/wav' });
+  }
+
+  var LAME_RATES = [8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000];
+  function resample(buf) {
+    var ch = Math.min(2, buf.numberOfChannels), rate = 44100;
+    var off = new OfflineAudioContext(ch, Math.ceil(buf.duration * rate), rate);
+    var src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+    return off.startRendering();
+  }
+  function toInt16(f) { var o = new Int16Array(f.length); for (var i = 0; i < f.length; i++) o[i] = clamp16(f[i]); return o; }
+
+  function encodeMp3(buf, kbps) {
+    var ready = LAME_RATES.indexOf(buf.sampleRate) >= 0 ? Promise.resolve(buf) : resample(buf);
+    return ready.then(function (b) {
+      var ch = Math.min(2, b.numberOfChannels);
+      var L = toInt16(b.getChannelData(0)), R = ch === 2 ? toInt16(b.getChannelData(1)) : null;
+      var enc = new lamejs.Mp3Encoder(ch, b.sampleRate, kbps), parts = [], pos = 0, block = 1152 * 8;
+      return new Promise(function (res) {
+        (function step() {
+          var t0 = Date.now();
+          while (pos < L.length && Date.now() - t0 < 30) {
+            var out = R ? enc.encodeBuffer(L.subarray(pos, pos + block), R.subarray(pos, pos + block)) : enc.encodeBuffer(L.subarray(pos, pos + block));
+            if (out.length) parts.push(new Uint8Array(out));
+            pos += block;
+          }
+          progress(0.4 + 0.6 * Math.min(1, pos / L.length));
+          if (pos < L.length) return setTimeout(step, 0);
+          var tail = enc.flush(); if (tail.length) parts.push(new Uint8Array(tail));
+          res(new Blob(parts, { type: 'audio/mpeg' }));
+        })();
+      });
+    });
+  }
+
+  go.onclick = function () {
+    if (!file || busy) return;
+    busy = true; go.disabled = true; clearOut();
+    msg.className = 'status'; msg.textContent = 'Reading the file…'; bar.hidden = false; progress(0.05);
+    var toMp3 = mode.get() === 'mp3';
+    var base = file.name.replace(/\.[^.]+$/, '');
+    Promise.all([UT.read(file), toMp3 ? UT.lib('lamejs') : Promise.resolve()]).then(function (r) {
+      msg.textContent = 'Decoding the audio…'; progress(0.2);
+      return decode(r[0]);
+    }).then(function (buf) {
+      msg.textContent = toMp3 ? 'Encoding the MP3…' : 'Writing the WAV…'; progress(0.4);
+      return toMp3 ? encodeMp3(buf, +UT.$('#kbps').value) : encodeWav(buf);
+    }).then(function (blob) {
+      outBlob = blob; outName = base + (toMp3 ? '.mp3' : '.wav');
+      outUrl = URL.createObjectURL(blob);
+      UT.$('#oname').textContent = outName; UT.$('#osize').textContent = UT.bytes(blob.size);
+      UT.$('#player').src = outUrl; done.hidden = false;
+      msg.textContent = 'Done. Your file is ready to download.'; progress(1);
+    }).catch(function (e) { UT.fail(msg, e); })
+      .then(function () { busy = false; go.disabled = false; setTimeout(function () { bar.hidden = true; }, 400); });
+  };
+
+  UT.$('#dl').onclick = function () { if (outBlob) { UT.save(outBlob, outName); UT.toast('Downloaded'); } };
+})();
+
+</script>
+</body>
+</html>

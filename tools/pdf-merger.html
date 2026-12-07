@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF merger – Unique Tools</title>
+<meta name="description" content="Combine several PDFs into one file.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body style="--cat:#d23b2a">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">PDF · </span>PDF merger</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">PDF merger</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Add two or more PDFs, put them in order, and download one combined file.</p>
+
+  <label class="drop" id="drop">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+    <span class="drop-title">Add PDF files</span>
+    <span class="drop-hint">Drop them here or tap to choose. You can pick several at once.</span>
+    <input type="file" accept="application/pdf,.pdf" multiple>
+  </label>
+
+  <section class="panel" id="files" hidden style="margin-top:16px">
+    <h2 class="panel-title"><span id="count">0 files</span></h2>
+    <ul class="list" id="list"></ul>
+    <div class="btn-row">
+      <button class="btn primary" id="merge" type="button">Merge into one PDF</button>
+      <button class="btn quiet" id="clear" type="button">Clear all</button>
+    </div>
+    <div id="msg" class="status" role="status" style="margin-top:12px"></div>
+  </section>
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  var files = [];
+  var list = UT.$('#list'), panel = UT.$('#files'), msg = UT.$('#msg'), mergeBtn = UT.$('#merge');
+
+  UT.drop(UT.$('#drop'), {
+    multiple: true, accept: ['application/pdf', '.pdf'],
+    onFiles: function (added) { files = files.concat(added); render(); }
+  });
+
+  function render() {
+    panel.hidden = !files.length;
+    UT.$('#count').textContent = files.length + (files.length === 1 ? ' file' : ' files');
+    mergeBtn.disabled = files.length < 2;
+    msg.textContent = files.length === 1 ? 'Add at least one more PDF to merge.' : '';
+    list.innerHTML = '';
+    files.forEach(function (f, i) {
+      var li = document.createElement('li');
+      li.innerHTML = '<span class="grow" title="' + UT.esc(f.name) + '">' + UT.esc(f.name) + '</span><span class="meta">' + UT.bytes(f.size) + '</span>';
+      [['↑', 'Move up', -1], ['↓', 'Move down', 1]].forEach(function (a) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'btn quiet sm'; b.textContent = a[0]; b.setAttribute('aria-label', a[1] + ' ' + f.name);
+        b.disabled = (i + a[2] < 0 || i + a[2] >= files.length);
+        b.onclick = function () { files.splice(i + a[2], 0, files.splice(i, 1)[0]); render(); };
+        li.appendChild(b);
+      });
+      var rm = document.createElement('button');
+      rm.type = 'button'; rm.className = 'btn danger sm'; rm.textContent = 'Remove'; rm.setAttribute('aria-label', 'Remove ' + f.name);
+      rm.onclick = function () { files.splice(i, 1); render(); };
+      li.appendChild(rm);
+      list.appendChild(li);
+    });
+  }
+
+  UT.$('#clear').onclick = function () { files = []; render(); };
+
+  mergeBtn.onclick = function () {
+    mergeBtn.disabled = true; msg.className = 'status'; msg.textContent = 'Loading…';
+    UT.lib('pdflib').then(function () {
+      var out;
+      return PDFLib.PDFDocument.create().then(function (doc) {
+        out = doc;
+        return files.reduce(function (chain, f, i) {
+          return chain.then(function () {
+            msg.textContent = 'Adding ' + (i + 1) + ' of ' + files.length + ': ' + f.name;
+            return UT.read(f).then(function (buf) { return PDFLib.PDFDocument.load(buf, { ignoreEncryption: true }); })
+              .then(function (src) { return out.copyPages(src, src.getPageIndices()); })
+              .then(function (pages) { pages.forEach(function (p) { out.addPage(p); }); })
+              .catch(function (e) { throw new Error('Could not read “' + f.name + '”. It may be damaged or password protected.'); });
+          });
+        }, Promise.resolve());
+      }).then(function () { return out.save(); });
+    }).then(function (bytes) {
+      UT.save(new Blob([bytes], { type: 'application/pdf' }), 'merged.pdf');
+      msg.textContent = 'Done. merged.pdf has been downloaded.';
+    }).catch(function (e) { UT.fail(msg, e); })
+      .then(function () { mergeBtn.disabled = files.length < 2; });
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>

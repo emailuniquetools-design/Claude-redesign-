@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Metadata viewer – Unique Tools</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #2b4eff 0%, #1b2f9e 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #2b4eff, #1b2f9e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        .upload-area {
+            border: 3px dashed #2b4eff;
+            border-radius: 15px;
+            padding: 60px 20px;
+            text-align: center;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-area::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(43, 78, 255, 0.1), transparent);
+            transition: left 0.5s;
+        }
+
+        .upload-area:hover::before {
+            left: 100%;
+        }
+
+        .upload-area:hover {
+            border-color: #1b2f9e;
+            background-color: rgba(43, 78, 255, 0.05);
+            transform: translateY(-2px);
+        }
+
+        .upload-area.dragover {
+            border-color: #1b2f9e;
+            background-color: rgba(43, 78, 255, 0.1);
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 4rem;
+            color: #2b4eff;
+            margin-bottom: 20px;
+            display: block;
+        }
+
+        .upload-text {
+            font-size: 1.2rem;
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .upload-subtext {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .file-info {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin: 20px 0;
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .analyze-btn {
+            background: linear-gradient(45deg, #2b4eff, #1b2f9e);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: none;
+            margin: 20px auto;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .analyze-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .analyze-btn:hover::before {
+            left: 100%;
+        }
+
+        .analyze-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(43, 78, 255, 0.3);
+        }
+
+        .analyze-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .metadata-container {
+            display: none;
+            margin-top: 30px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .metadata-tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+            gap: 10px;
+        }
+
+        .tab-btn {
+            padding: 12px 24px;
+            background: none;
+            border: none;
+            color: #666;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 10px 10px 0 0;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .tab-btn.active {
+            color: #2b4eff;
+            background: linear-gradient(135deg, rgba(43, 78, 255, 0.1), rgba(118, 75, 162, 0.1));
+        }
+
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(45deg, #2b4eff, #1b2f9e);
+        }
+
+        .tab-content {
+            display: none;
+            padding: 20px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .metadata-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .metadata-card {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .metadata-card h3 {
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .metadata-list {
+            list-style: none;
+        }
+
+        .metadata-list li {
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .metadata-list li:last-child {
+            border-bottom: none;
+        }
+
+        .metadata-key {
+            font-weight: 600;
+            opacity: 0.9;
+        }
+
+        .metadata-value {
+            text-align: right;
+            opacity: 0.8;
+            word-break: break-word;
+            max-width: 60%;
+        }
+
+        .no-metadata {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+            font-style: italic;
+        }
+
+        .export-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 2px solid white;
+            padding: 10px 25px;
+            border-radius: 25px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+
+        .export-btn:hover {
+            background: white;
+            color: #333;
+            transform: translateY(-2px);
+        }
+
+        .privacy-notice {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 30px;
+            text-align: center;
+        }
+
+        .supported-formats {
+            margin-top: 30px;
+            text-align: center;
+            color: #666;
+        }
+
+        .format-list {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .format-tag {
+            background: linear-gradient(45deg, #2b4eff, #1b2f9e);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .image-preview {
+            max-width: 200px;
+            max-height: 200px;
+            border-radius: 10px;
+            margin: 10px 0;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .metadata-tabs {
+                flex-wrap: wrap;
+            }
+            
+            .tab-btn {
+                flex: 1;
+                min-width: 120px;
+            }
+        }
+    </style>
+<meta name="description" content="See what&#x27;s hidden inside a PDF or image file."><meta name="theme-color" content="#2b4eff"><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap"><link rel="stylesheet" href="../assets/ut.css"></head>
+<body class="ut-tool ut-light ut-tool-metadata-viewer"><header class="ut-bar" style="--ut-cat:#4a5568"><a class="ut-home" href="../" aria-label="All Unique Tools"><svg class="ut-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="ut-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a><div class="ut-here"><i></i><span><span class="ut-cat">Files and data · </span>Metadata viewer</span></div></header>
+    <div class="container">
+        <div class="header">
+            <h1>Metadata Viewer</h1>
+            <p>Analyze and view detailed metadata from your PDF and image files</p>
+        </div>
+
+        <div class="upload-area" id="uploadArea">
+            <span class="upload-icon">📄</span>
+            <div class="upload-text">Click to select or drag & drop your file</div>
+            <div class="upload-subtext">PDF, JPG, PNG, TIFF, and more supported</div>
+        </div>
+
+        <input type="file" id="fileInput" accept=".pdf,.jpg,.jpeg,.png,.tiff,.tif,.bmp,.gif">
+
+        <div class="file-info" id="fileInfo">
+            <div id="fileName"></div>
+            <div id="fileSize"></div>
+        </div>
+
+        <button class="analyze-btn" id="analyzeBtn">🔬 Analyze Metadata</button>
+
+        <div class="metadata-container" id="metadataContainer">
+            <div class="metadata-tabs">
+                <button class="tab-btn active" data-tab="basic">📋 Basic Info</button>
+                <button class="tab-btn" data-tab="technical">⚙️ Technical</button>
+                <button class="tab-btn" data-tab="exif">📸 EXIF Data</button>
+                <button class="tab-btn" data-tab="security">🔒 Security Info</button>
+            </div>
+
+            <div class="tab-content active" id="basic-tab">
+                <div class="metadata-grid" id="basicMetadata"></div>
+            </div>
+
+            <div class="tab-content" id="technical-tab">
+                <div class="metadata-grid" id="technicalMetadata"></div>
+            </div>
+
+            <div class="tab-content" id="exif-tab">
+                <div class="metadata-grid" id="exifMetadata"></div>
+            </div>
+
+            <div class="tab-content" id="security-tab">
+                <div class="metadata-grid" id="securityMetadata"></div>
+            </div>
+        </div>
+
+        <div class="privacy-notice">
+            <h3>🔐 Privacy First</h3>
+            <p>All metadata analysis is performed locally in your browser. No files are uploaded to any server.</p>
+        </div>
+
+        <div class="supported-formats">
+            <p><strong>Supported Formats:</strong></p>
+            <div class="format-list">
+                <span class="format-tag">PDF</span>
+                <span class="format-tag">JPEG</span>
+                <span class="format-tag">PNG</span>
+                <span class="format-tag">TIFF</span>
+                <span class="format-tag">BMP</span>
+                <span class="format-tag">GIF</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedFile = null;
+        let metadataResults = {};
+
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const fileSize = document.getElementById('fileSize');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const metadataContainer = document.getElementById('metadataContainer');
+
+        // Upload area click handler
+        uploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        // Drag and drop handlers
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        // File input change handler
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        // Analyze button handler
+        analyzeBtn.addEventListener('click', analyzeFile);
+
+        // Tab handlers
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tabName = btn.dataset.tab;
+                switchTab(tabName);
+            });
+        });
+
+        function handleFile(file) {
+            selectedFile = file;
+            fileName.textContent = `📄 ${file.name}`;
+            fileSize.textContent = `📊 Size: ${formatFileSize(file.size)} | Type: ${file.type}`;
+            fileInfo.style.display = 'block';
+            analyzeBtn.style.display = 'block';
+            metadataContainer.style.display = 'none';
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        async function analyzeFile() {
+            if (!selectedFile) return;
+
+            analyzeBtn.disabled = true;
+            analyzeBtn.textContent = '🔍 Analyzing...';
+
+            try {
+                metadataResults = {
+                    basic: await getBasicMetadata(selectedFile),
+                    technical: await getTechnicalMetadata(selectedFile),
+                    exif: await getEXIFMetadata(selectedFile),
+                    security: await getSecurityMetadata(selectedFile)
+                };
+
+                displayMetadata();
+                metadataContainer.style.display = 'block';
+                
+            } catch (error) {
+                console.error('Error analyzing file:', error);
+                alert('Error analyzing file: ' + error.message);
+            } finally {
+                analyzeBtn.textContent = '🔬 Analyze Metadata';
+                analyzeBtn.disabled = false;
+            }
+        }
+
+        async function getBasicMetadata(file) {
+            const metadata = {
+                'File Name': file.name,
+                'File Size': formatFileSize(file.size),
+                'File Type': file.type,
+                'Last Modified': new Date(file.lastModified).toLocaleString(),
+                'Created': 'Available in browser environment'
+            };
+
+            if (file.type.startsWith('image/')) {
+                const imageData = await getImageDimensions(file);
+                metadata['Width'] = imageData.width + 'px';
+                metadata['Height'] = imageData.height + 'px';
+                metadata['Aspect Ratio'] = (imageData.width / imageData.height).toFixed(2) + ':1';
+            }
+
+            return metadata;
+        }
+
+        async function getTechnicalMetadata(file) {
+            const metadata = {
+                'MIME Type': file.type,
+                'File Extension': file.name.split('.').pop().toUpperCase(),
+                'Encoding': 'Binary',
+                'Platform': navigator.platform,
+                'Browser': navigator.userAgent.split(' ').pop(),
+                'Upload Time': new Date().toLocaleString()
+            };
+
+            if (file.type.startsWith('image/')) {
+                try {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    const img = new Image();
+                    
+                    await new Promise((resolve, reject) => {
+                        img.onload = resolve;
+                        img.onerror = reject;
+                        img.src = URL.createObjectURL(file);
+                    });
+
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    ctx.drawImage(img, 0, 0);
+
+                    const imageData = ctx.getImageData(0, 0, img.width, img.height);
+                    const pixels = imageData.data;
+                    let hasTransparency = false;
+
+                    for (let i = 3; i < pixels.length; i += 4) {
+                        if (pixels[i] < 255) {
+                            hasTransparency = true;
+                            break;
+                        }
+                    }
+
+                    metadata['Color Depth'] = '24-bit (RGB)';
+                    metadata['Alpha Channel'] = hasTransparency ? 'Present' : 'Not present';
+                    metadata['Total Pixels'] = (img.width * img.height).toLocaleString();
+
+                    URL.revokeObjectURL(img.src);
+                } catch (error) {
+                    metadata['Analysis Error'] = 'Could not analyze image data';
+                }
+            }
+
+            return metadata;
+        }
+
+        async function getEXIFMetadata(file) {
+            // Note: Real EXIF data extraction would require a specialized library
+            // This is a simulation showing what EXIF data typically looks like
+            const metadata = {};
+
+            if (file.type.startsWith('image/')) {
+                // Simulate EXIF data extraction
+                metadata['Camera Make'] = 'Not available in browser';
+                metadata['Camera Model'] = 'Not available in browser';
+                metadata['GPS Location'] = 'Not available in browser';
+                metadata['Date Taken'] = 'Not available in browser';
+                metadata['Flash Used'] = 'Not available in browser';
+                metadata['Focal Length'] = 'Not available in browser';
+                metadata['ISO Speed'] = 'Not available in browser';
+                metadata['Exposure Time'] = 'Not available in browser';
+                metadata['F-Number'] = 'Not available in browser';
+                
+                metadata['Note'] = 'EXIF data requires specialized libraries for full extraction';
+                
+                // Try to extract some basic info from file
+                try {
+                    const arrayBuffer = await file.arrayBuffer();
+                    const bytes = new Uint8Array(arrayBuffer);
+                    
+                    // Check for EXIF marker in JPEG
+                    if (file.type === 'image/jpeg') {
+                        for (let i = 0; i < bytes.length - 1; i++) {
+                            if (bytes[i] === 0xFF && bytes[i + 1] === 0xE1) {
+                                metadata['EXIF Marker'] = 'Found at byte ' + i;
+                                break;
+                            }
+                        }
+                    }
+                } catch (error) {
+                    metadata['EXIF Analysis'] = 'Could not analyze EXIF data';
+                }
+            } else {
+                metadata['EXIF Data'] = 'Not applicable for this file type';
+            }
+
+            return metadata;
+        }
+
+        async function getSecurityMetadata(file) {
+            const metadata = {
+                'File Source': 'Local upload',
+                'Potentially Sensitive Data': 'Check EXIF data for GPS coordinates',
+                'Privacy Risk': file.type.startsWith('image/') ? 'Medium (may contain location data)' : 'Low',
+                'Recommended Action': 'Remove metadata before sharing',
+                'Local Processing': 'Yes - file not uploaded to server'
+            };
+
+            // Check file size for potential security concerns
+            if (file.size > 10 * 1024 * 1024) { // 10MB
+                metadata['Large File Warning'] = 'File is unusually large for its type';
+            }
+
+            // Check for suspicious file extensions
+            const fileName = file.name.toLowerCase();
+            const suspiciousExtensions = ['.exe', '.scr', '.bat', '.cmd', '.com', '.pif', '.vbs', '.js'];
+            const hasSuspiciousExtension = suspiciousExtensions.some(ext => fileName.endsWith(ext));
+            
+            if (hasSuspiciousExtension) {
+                metadata['Security Warning'] = 'File has potentially dangerous extension';
+            }
+
+            return metadata;
+        }
+
+        async function getImageDimensions(file) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => {
+                    resolve({ width: img.naturalWidth, height: img.naturalHeight });
+                    URL.revokeObjectURL(img.src);
+                };
+                img.onerror = reject;
+                img.src = URL.createObjectURL(file);
+            });
+        }
+
+        function displayMetadata() {
+            displayMetadataSection('basic', metadataResults.basic, '📋');
+            displayMetadataSection('technical', metadataResults.technical, '⚙️');
+            displayMetadataSection('exif', metadataResults.exif, '📸');
+            displayMetadataSection('security', metadataResults.security, '🔒');
+        }
+
+        function displayMetadataSection(sectionId, data, icon) {
+            const container = document.getElementById(sectionId + 'Metadata');
+            container.innerHTML = '';
+
+            if (Object.keys(data).length === 0) {
+                container.innerHTML = '<div class="no-metadata">No metadata found for this section</div>';
+                return;
+            }
+
+            const card = document.createElement('div');
+            card.className = 'metadata-card';
+            
+            card.innerHTML = `
+                <h3>${icon} ${sectionId.charAt(0).toUpperCase() + sectionId.slice(1)} Information</h3>
+                <ul class="metadata-list">
+                    ${Object.entries(data).map(([key, value]) => 
+                        `<li>
+                            <span class="metadata-key">${key}:</span>
+                            <span class="metadata-value">${value}</span>
+                        </li>`
+                    ).join('')}
+                </ul>
+                <button class="export-btn" onclick="exportMetadata('${sectionId}')">
+                    💾 Export ${sectionId.charAt(0).toUpperCase() + sectionId.slice(1)} Data
+                </button>
+            `;
+
+            container.appendChild(card);
+        }
+
+        function switchTab(tabName) {
+            // Remove active class from all tabs and contents
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+            // Add active class to selected tab and content
+            document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+        }
+
+        function exportMetadata(section) {
+            const data = metadataResults[section];
+            const jsonData = JSON.stringify(data, null, 2);
+            const blob = new Blob([jsonData], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${selectedFile.name}_${section}_metadata.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>

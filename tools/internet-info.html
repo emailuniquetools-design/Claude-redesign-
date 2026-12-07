@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My internet info – Unique Tools</title>
+<meta name="description" content="Test your connection speed and see device details.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+.speed { font: 800 clamp(2.4rem, 12vw, 3.4rem)/1 var(--display); color: var(--cat); }
+</style>
+</head>
+<body style="--cat:#0a7ea6">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">Web and network · </span>My internet info</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">My internet info</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Run a quick speed test and see details about your connection and device. Nothing to bring.</p>
+
+  <section class="panel">
+    <h2 class="panel-title">Speed test</h2>
+    <div class="grid2" style="text-align:center">
+      <div><div class="speed" id="dl">--</div><div class="help">Mbps download</div></div>
+      <div><div class="speed" id="ul">--</div><div class="help">Mbps upload</div></div>
+    </div>
+    <div class="progress" style="margin-top:14px"><i id="bar"></i></div>
+    <div class="btn-row"><button class="btn primary" id="start" type="button">Start speed test</button></div>
+    <div id="msg" class="status" role="status" style="margin-top:12px">Ready. The test uses about 6 MB of data.</div>
+  </section>
+  <section class="panel">
+    <h2 class="panel-title">Connection and device</h2>
+    <dl class="kv" id="info"></dl>
+  </section>
+  <section class="panel">
+    <h2 class="panel-title">Services contacted</h2>
+    <ul class="list">
+      <li><span class="grow"><b>cdn.jsdelivr.net</b> to time a download</span></li>
+      <li><span class="grow"><b>httpbin.org</b> to time an upload of 5 MB of empty data</span></li>
+      <li><span class="grow"><b>api.ipify.org</b> to show your public IP address</span></li>
+    </ul>
+    <p class="help" style="margin:8px 0 0">These services see your IP address. Speeds are estimates and vary between runs. Wi-Fi, other devices and server load all affect them.</p>
+  </section>
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  var msg = UT.$('#msg'), btn = UT.$('#start'), bar = UT.$('#bar'), info = UT.$('#info'), vals = {};
+  var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  var NA = 'Not reported by this browser';
+
+  function row(key, label, text) {
+    if (!vals[key]) {
+      var dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = label; vals[key] = dd; info.appendChild(dt); info.appendChild(dd);
+    }
+    vals[key].textContent = text;
+  }
+  function details() {
+    row('online', 'Online now', navigator.onLine ? 'Yes' : 'No');
+    row('type', 'Connection type', conn && conn.type ? conn.type : NA);
+    row('eff', 'Effective type', conn && conn.effectiveType ? conn.effectiveType : NA);
+    row('rtt', 'Round-trip time (ping)', conn && conn.rtt ? conn.rtt + ' ms' : NA);
+    row('down', 'Estimated downlink', conn && conn.downlink ? conn.downlink + ' Mbps' : NA);
+    row('save', 'Data saver', conn && 'saveData' in conn ? (conn.saveData ? 'On' : 'Off') : NA);
+    row('screen', 'Screen', screen.width + ' x ' + screen.height + ' px, pixel ratio ' + (window.devicePixelRatio || 1));
+    row('lang', 'Language', navigator.language || NA);
+    row('cores', 'Processor threads', navigator.hardwareConcurrency || NA);
+    row('mem', 'Device memory', navigator.deviceMemory ? 'About ' + navigator.deviceMemory + ' GB' : NA);
+    row('plat', 'Platform', (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || NA);
+    row('ua', 'Browser (user agent)', navigator.userAgent);
+    if (!vals.ip) row('ip', 'Public IP address', 'Loading…');
+  }
+  details();
+  window.addEventListener('online', details); window.addEventListener('offline', details);
+  if (conn && conn.addEventListener) conn.addEventListener('change', details);
+
+  fetch('https://api.ipify.org?format=json').then(function (r) { if (!r.ok) throw 0; return r.json(); })
+    .then(function (d) { vals.ip.textContent = d.ip; })
+    .catch(function () { vals.ip.textContent = 'Could not detect. Check your connection and ad blocker.'; });
+
+  function mbps(bytes, ms) { return (bytes * 8 / 1e6) / (ms / 1000); }
+  function fmt(n) { return n >= 100 ? n.toFixed(0) : n.toFixed(1); }
+
+  // Same download file as the original page; speed is computed from the bytes actually received.
+  function download() {
+    var url = 'https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0/dist/fancybox/fancybox.js', total = 0, t0 = performance.now(), n = 0, ROUNDS = 6;
+    function one() {
+      return fetch(url + '?cb=' + Date.now() + '_' + n, { cache: 'no-store', mode: 'cors' }).then(function (r) {
+        if (!r.ok) throw new Error('The download server answered with an error (' + r.status + ').');
+        return r.blob();
+      }).then(function (b) {
+        total += b.size; n++; bar.style.width = (n / ROUNDS * 50) + '%';
+        if (n < ROUNDS) return one();
+      });
+    }
+    return one().then(function () { return mbps(total, performance.now() - t0); });
+  }
+  function upload() {
+    var payload = new Uint8Array(5 * 1024 * 1024), t0 = performance.now();
+    bar.style.width = '60%';
+    return fetch('https://httpbin.org/post', { method: 'POST', body: payload, cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('The upload server answered with an error (' + r.status + ').');
+      return r.text();
+    }).then(function () { return mbps(payload.length, performance.now() - t0); });
+  }
+
+  btn.onclick = function () {
+    if (!navigator.onLine) { UT.fail(msg, 'You are offline. Connect to the internet, then start the test.'); return; }
+    btn.disabled = true; msg.className = 'status'; bar.style.width = '0';
+    UT.$('#dl').textContent = '--'; UT.$('#ul').textContent = '--';
+    msg.textContent = 'Testing download…';
+    download().then(function (d) {
+      UT.$('#dl').textContent = fmt(d); msg.textContent = 'Download done. Testing upload…';
+      return upload();
+    }).then(function (u) {
+      UT.$('#ul').textContent = fmt(u); bar.style.width = '100%'; msg.textContent = 'Done. Run it again to compare.';
+    }).catch(function (e) {
+      bar.style.width = '0';
+      UT.fail(msg, 'The speed test could not finish. ' + (e && e.message && !/fetch/i.test(e.message) ? e.message + ' ' : '') + 'Check your connection, turn off any ad blocker or VPN, and try again.');
+    }).then(function () { btn.disabled = false; });
+  };
+})();
+</script>
+</body>
+</html>

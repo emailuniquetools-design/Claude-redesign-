@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image cropper – Unique Tools</title>
+<meta name="description" content="Crop into a circle, square or other shape.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+.stage { position: relative; display: inline-block; max-width: 100%; line-height: 0; overflow: hidden; border-radius: 8px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; background: #fff; }
+.stage img { display: block; max-width: 100%; max-height: 70vh; width: auto; height: auto; pointer-events: none; -webkit-user-drag: none; }
+.box { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 9999px rgba(15,26,46,.55), 0 0 0 1px rgba(15,26,46,.6) inset; cursor: move; touch-action: none; }
+.box.circle { border-radius: 50%; }
+.hd { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; background: var(--brand); border: 2px solid #fff; border-radius: 5px; touch-action: none; }
+.hd::after { content: ""; position: absolute; inset: -14px; }
+.hd[data-h=nw] { left: 0; top: 0; cursor: nwse-resize; } .hd[data-h=ne] { left: 100%; top: 0; cursor: nesw-resize; }
+.hd[data-h=sw] { left: 0; top: 100%; cursor: nesw-resize; } .hd[data-h=se] { left: 100%; top: 100%; cursor: nwse-resize; }
+.hd[data-h=n] { left: 50%; top: 0; cursor: ns-resize; } .hd[data-h=s] { left: 50%; top: 100%; cursor: ns-resize; }
+.hd[data-h=w] { left: 0; top: 50%; cursor: ew-resize; } .hd[data-h=e] { left: 100%; top: 50%; cursor: ew-resize; }
+.box.lock .hd[data-h=n], .box.lock .hd[data-h=s], .box.lock .hd[data-h=w], .box.lock .hd[data-h=e] { display: none; }
+.stagewrap { text-align: center; }
+.res canvas { max-width: 100%; max-height: 360px; width: auto; height: auto; }
+.nudge { display: flex; flex-wrap: wrap; gap: 8px; }
+</style>
+</head>
+<body style="--cat:#0b8a67">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">Images · </span>Image cropper</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">Image cropper</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Choose a picture, pick a shape, move the outline over the part you want, and download the cutout as a PNG.</p>
+
+  <label class="drop" id="drop">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+    <span class="drop-title">Choose a picture</span>
+    <span class="drop-hint">Drop it here or tap to pick one. JPG, PNG, GIF and WebP work.</span>
+    <input type="file" accept="image/*">
+  </label>
+
+  <div id="work" hidden>
+    <section class="panel" style="margin-top:16px">
+      <h2 class="panel-title">Shape</h2>
+      <div class="seg" id="shape" role="group" aria-label="Shape">
+        <button type="button" data-v="circle" aria-pressed="true">Circle</button>
+        <button type="button" data-v="square">Square</button>
+        <button type="button" data-v="rectangle">Rectangle</button>
+        <button type="button" data-v="rounded">Rounded</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">Choose the area</h2>
+      <p class="help" style="margin:0 0 12px">Drag the outline to move it. Drag the square handles to resize. Drag on the picture outside the outline to draw a new one.</p>
+      <div class="stagewrap"><div class="stage" id="stage"><img id="pic" alt="Your picture with the crop outline on it"><div class="box circle" id="box"><i class="hd" data-h="nw"></i><i class="hd" data-h="n"></i><i class="hd" data-h="ne"></i><i class="hd" data-h="w"></i><i class="hd" data-h="e"></i><i class="hd" data-h="sw"></i><i class="hd" data-h="s"></i><i class="hd" data-h="se"></i></div></div></div>
+      <div class="field" style="margin-top:16px"><label for="size">Outline size: <span id="sv"></span>%</label><input type="range" id="size" min="5" max="100" value="60"></div>
+      <div class="field"><span class="label">Move the outline</span>
+        <div class="nudge"><button class="btn quiet sm" type="button" data-n="l">Left</button><button class="btn quiet sm" type="button" data-n="r">Right</button><button class="btn quiet sm" type="button" data-n="u">Up</button><button class="btn quiet sm" type="button" data-n="d">Down</button><button class="btn quiet sm" type="button" id="center">Center</button></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" id="crop" type="button">Crop picture</button>
+        <button class="btn quiet" id="reset" type="button">Reset outline</button>
+        <button class="btn quiet" id="again" type="button">Choose another picture</button>
+      </div>
+      <div id="err" class="status" role="status" aria-live="polite" style="margin-top:12px"></div>
+    </section>
+
+    <section class="panel res" id="res" hidden>
+      <h2 class="panel-title">Your cutout</h2>
+      <div class="preview"><canvas id="out" role="img" aria-label="The cropped picture"></canvas></div>
+      <p class="status" id="info" role="status" style="margin-top:10px"></p>
+      <div class="btn-row"><button class="btn primary" id="dl" type="button">Download</button></div>
+    </section>
+  </div>
+
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = UT.$, MIN = 12;
+  var img = null, nw = 0, nh = 0, base = 'image', url = null, shape = 'circle';
+  var c = { x: 0, y: 0, w: 0, h: 0 }, drag = null, outBlob = null;
+  var pic = $('#pic'), stage = $('#stage'), box = $('#box'), err = $('#err');
+
+  UT.drop($('#drop'), { accept: 'image/', onFiles: function (f) { load(f[0]); } });
+
+  var seg = UT.seg($('#shape'), function (v) {
+    shape = v; var cx = c.x + c.w / 2, cy = c.y + c.h / 2;
+    if (locked()) { var s = Math.min(c.w, c.h); c = fit({ x: cx - s / 2, y: cy - s / 2, w: s, h: s }); }
+    paint();
+  });
+  function locked() { return shape === 'circle' || shape === 'square'; }
+
+  function load(file) {
+    UT.image(file).then(function (im) {
+      if (url) URL.revokeObjectURL(url);
+      img = im; url = im.src; nw = im.naturalWidth; nh = im.naturalHeight;
+      base = file.name.replace(/\.[^.]+$/, '') || 'image';
+      pic.src = url; $('#work').hidden = false; $('#drop').hidden = true; $('#res').hidden = true;
+      err.textContent = ''; resetBox();
+    }).catch(function (e) { UT.toast(e.message); });
+  }
+
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  /* keep a rectangle inside the picture */
+  function fit(r) {
+    var w = Math.min(r.w, nw), h = Math.min(r.h, nh);
+    return { x: clamp(r.x, 0, nw - w), y: clamp(r.y, 0, nh - h), w: w, h: h };
+  }
+  function resetBox() {
+    var s = Math.min(nw, nh) * 0.6;
+    c = locked() ? { x: (nw - s) / 2, y: (nh - s) / 2, w: s, h: s } : { x: nw * 0.2, y: nh * 0.2, w: nw * 0.6, h: nh * 0.6 };
+    paint();
+  }
+
+  function paint() {
+    box.style.left = (c.x / nw * 100) + '%'; box.style.top = (c.y / nh * 100) + '%';
+    box.style.width = (c.w / nw * 100) + '%'; box.style.height = (c.h / nh * 100) + '%';
+    box.className = 'box' + (shape === 'circle' ? ' circle' : '') + (locked() ? ' lock' : '');
+    var k = stage.clientWidth / nw;
+    box.style.borderRadius = shape === 'circle' ? '50%' : shape === 'rounded' ? (Math.min(c.w, c.h) * 0.1 * k) + 'px' : '';
+    var pct = Math.round((locked() ? Math.min(c.w, c.h) / Math.min(nw, nh) : c.w / nw) * 100);
+    $('#size').value = pct; $('#sv').textContent = pct;
+  }
+  window.addEventListener('resize', function () { if (img) paint(); });
+  pic.addEventListener('load', function () { paint(); });
+
+  function point(e) {
+    var r = stage.getBoundingClientRect();
+    return { x: clamp((e.clientX - r.left) / r.width * nw, 0, nw), y: clamp((e.clientY - r.top) / r.height * nh, 0, nh) };
+  }
+
+  stage.addEventListener('pointerdown', function (e) {
+    if (e.button > 0) return;
+    var h = e.target.getAttribute && e.target.getAttribute('data-h');
+    var p = point(e);
+    if (h) drag = { mode: 'size', h: h, start: { x: c.x, y: c.y, w: c.w, h: c.h } };
+    else if (e.target === box) drag = { mode: 'move', ox: p.x - c.x, oy: p.y - c.y };
+    else drag = { mode: 'draw', ax: p.x, ay: p.y, prev: { x: c.x, y: c.y, w: c.w, h: c.h } };
+    stage.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  stage.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    var p = point(e), min = MIN * nw / stage.clientWidth;
+    if (drag.mode === 'move') {
+      c.x = clamp(p.x - drag.ox, 0, nw - c.w); c.y = clamp(p.y - drag.oy, 0, nh - c.h);
+    } else if (drag.mode === 'draw') {
+      var l = Math.min(p.x, drag.ax), r = Math.max(p.x, drag.ax), t = Math.min(p.y, drag.ay), b = Math.max(p.y, drag.ay);
+      if (locked()) { var s = Math.min(r - l, b - t); if (p.x < drag.ax) l = drag.ax - s; else r = drag.ax + s; if (p.y < drag.ay) t = drag.ay - s; else b = drag.ay + s; }
+      c = { x: l, y: t, w: r - l, h: b - t };
+    } else {
+      var s0 = drag.start, h = drag.h, L = s0.x, R = s0.x + s0.w, T = s0.y, B = s0.y + s0.h;
+      if (h.indexOf('w') > -1) L = Math.min(p.x, R - min);
+      if (h.indexOf('e') > -1) R = Math.max(p.x, L + min);
+      if (h.indexOf('n') > -1) T = Math.min(p.y, B - min);
+      if (h.indexOf('s') > -1) B = Math.max(p.y, T + min);
+      if (locked()) {
+        var s = Math.min(R - L, B - T);
+        if (h.indexOf('w') > -1) L = R - s; else R = L + s;
+        if (h.indexOf('n') > -1) T = B - s; else B = T + s;
+      }
+      c = { x: L, y: T, w: R - L, h: B - T };
+    }
+    paint();
+  });
+  function end() {
+    if (!drag) return;
+    if (drag.mode === 'draw' && (c.w < MIN * nw / stage.clientWidth || c.h < MIN * nw / stage.clientWidth)) c = drag.prev;
+    drag = null; paint();
+  }
+  stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
+
+  $('#size').addEventListener('input', function () {
+    var f = this.value / 100, cx = c.x + c.w / 2, cy = c.y + c.h / 2, w, h;
+    if (locked()) { w = h = f * Math.min(nw, nh); }
+    else { w = f * nw; h = w * c.h / c.w; if (h > nh) { h = nh; w = h * c.w / c.h; } }
+    c = fit({ x: cx - w / 2, y: cy - h / 2, w: w, h: h }); paint();
+  });
+  UT.$$('[data-n]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var d = b.dataset.n, s = Math.max(1, Math.round(Math.min(nw, nh) * 0.02));
+      if (d === 'l') c.x -= s; if (d === 'r') c.x += s; if (d === 'u') c.y -= s; if (d === 'd') c.y += s;
+      c = fit(c); paint();
+    });
+  });
+  $('#center').onclick = function () { c.x = (nw - c.w) / 2; c.y = (nh - c.h) / 2; paint(); };
+  $('#reset').onclick = resetBox;
+  $('#again').onclick = function () {
+    img = null; outBlob = null; if (url) URL.revokeObjectURL(url); url = null; pic.removeAttribute('src');
+    $('#work').hidden = true; $('#drop').hidden = false;
+  };
+
+  $('#crop').onclick = function () {
+    var x = Math.round(c.x), y = Math.round(c.y), w = Math.round(c.w), h = Math.round(c.h);
+    if (w < 10 || h < 10) { UT.fail(err, new Error('The outline is too small. Drag a handle to make it bigger, then crop again.')); return; }
+    err.className = 'status'; err.textContent = '';
+    var cv = $('#out'); cv.width = w; cv.height = h;
+    var g = cv.getContext('2d'); g.clearRect(0, 0, w, h); g.save(); g.beginPath();
+    if (shape === 'circle') g.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+    else if (shape === 'rounded') { var rr = Math.min(w, h) * 0.1; if (g.roundRect) g.roundRect(0, 0, w, h, rr); else g.rect(0, 0, w, h); }
+    else g.rect(0, 0, w, h);
+    g.clip(); g.imageSmoothingQuality = 'high';
+    g.drawImage(img, x, y, w, h, 0, 0, w, h); g.restore();
+    UT.canvasBlob(cv, 'image/png').then(function (b) {
+      outBlob = b;
+      $('#info').textContent = w + ' × ' + h + ' px · ' + shape + ' · ' + UT.bytes(b.size);
+      $('#res').hidden = false; $('#res').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }).catch(function (e) { UT.fail(err, e); });
+  };
+  $('#dl').onclick = function () { if (outBlob) { UT.save(outBlob, base + '-cropped.png'); UT.toast('Downloaded'); } };
+
+})();
+</script>
+</body>
+</html>

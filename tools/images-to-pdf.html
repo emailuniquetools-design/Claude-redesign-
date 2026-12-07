@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Images to PDF – Unique Tools</title>
+<meta name="description" content="Put photos on pages of a chosen size and save one PDF.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body style="--cat:#d23b2a">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">PDF · </span>Images to PDF</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">Images to PDF</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Add your photos, choose a page size, and download one PDF with one image per page.</p>
+
+  <label class="drop" id="drop">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+    <span class="drop-title">Add images</span>
+    <span class="drop-hint">Drop them here or tap to choose. You can pick several at once.</span>
+    <input type="file" accept="image/*" multiple>
+  </label>
+
+  <section class="panel" id="work" hidden style="margin-top:16px">
+    <h2 class="panel-title"><span id="count">0 images</span></h2>
+    <div class="thumbs" id="thumbs"></div>
+
+    <div class="grid2" style="margin-top:16px">
+      <div class="field"><label for="size">Page size</label>
+        <select id="size">
+          <option value="a4">A4 (210 × 297 mm)</option>
+          <option value="a5">A5 (148 × 210 mm)</option>
+          <option value="letter">Letter (8.5 × 11 in)</option>
+          <option value="legal">Legal (8.5 × 14 in)</option>
+        </select></div>
+      <div class="field"><label for="orient">Page direction</label>
+        <select id="orient">
+          <option value="portrait">Portrait</option>
+          <option value="landscape">Landscape</option>
+          <option value="auto">Match each image</option>
+        </select></div>
+      <div class="field"><label for="margin">Margin (mm)</label>
+        <input type="number" id="margin" value="12" min="0" max="50" step="1" inputmode="numeric"></div>
+      <div class="field"><label for="quality">JPEG quality</label>
+        <select id="quality"><option value="0.9">High (90%)</option><option value="0.75">Medium (75%)</option><option value="0.6">Small file (60%)</option></select></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn primary" id="go" type="button">Download PDF</button>
+      <button class="btn quiet" id="clear" type="button">Clear all</button>
+    </div>
+    <div class="progress" id="bar" hidden style="margin-top:12px"><i></i></div>
+    <div id="msg" class="status" role="status" aria-live="polite" style="margin-top:12px"></div>
+  </section>
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  var items = [];   // {file, url}
+  var panel = UT.$('#work'), thumbs = UT.$('#thumbs'), msg = UT.$('#msg'), go = UT.$('#go');
+  var bar = UT.$('#bar'), fill = UT.$('#bar i');
+
+  UT.drop(UT.$('#drop'), {
+    multiple: true, accept: ['image/'],
+    onFiles: function (added) {
+      added.forEach(function (f) { items.push({ file: f, url: URL.createObjectURL(f) }); });
+      msg.className = 'status'; msg.textContent = '';
+      render();
+    }
+  });
+
+  function render() {
+    panel.hidden = !items.length;
+    UT.$('#count').textContent = items.length + (items.length === 1 ? ' image' : ' images');
+    thumbs.innerHTML = '';
+    items.forEach(function (it, i) {
+      var d = document.createElement('div'); d.className = 'thumb';
+      var img = document.createElement('img'); img.src = it.url; img.alt = it.file.name; img.style.aspectRatio = '1'; img.style.objectFit = 'cover';
+      var cap = document.createElement('div'); cap.className = 'cap'; cap.textContent = (i + 1) + '. ' + it.file.name;
+      var row = document.createElement('div'); row.style.cssText = 'display:flex;gap:4px;justify-content:center;flex-wrap:wrap';
+      [['↑', 'Move earlier', -1], ['↓', 'Move later', 1]].forEach(function (a) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'btn quiet sm'; b.textContent = a[0];
+        b.setAttribute('aria-label', a[1] + ': ' + it.file.name); b.style.minWidth = '44px'; b.style.minHeight = '44px'; b.style.padding = '0';
+        b.disabled = (i + a[2] < 0 || i + a[2] >= items.length);
+        b.onclick = function () { items.splice(i + a[2], 0, items.splice(i, 1)[0]); render(); };
+        row.appendChild(b);
+      });
+      var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'btn danger sm'; rm.textContent = 'Remove';
+      rm.setAttribute('aria-label', 'Remove ' + it.file.name); rm.style.minHeight = '44px';
+      rm.onclick = function () { URL.revokeObjectURL(it.url); items.splice(i, 1); render(); };
+      row.appendChild(rm);
+      d.appendChild(img); d.appendChild(cap); d.appendChild(row); thumbs.appendChild(d);
+    });
+  }
+
+  UT.$('#clear').onclick = function () {
+    items.forEach(function (it) { URL.revokeObjectURL(it.url); });
+    items = []; msg.textContent = ''; bar.hidden = true; render();
+  };
+
+  go.onclick = function () {
+    if (!items.length) return;
+    go.disabled = true; msg.className = 'status'; msg.textContent = 'Loading…'; bar.hidden = false; fill.style.width = '0';
+    UT.lib('jspdf').then(function () {
+      var jsPDF = window.jspdf.jsPDF;
+      var fmt = UT.$('#size').value, orient = UT.$('#orient').value;
+      var margin = Math.max(0, Math.min(50, parseFloat(UT.$('#margin').value) || 0));
+      var q = parseFloat(UT.$('#quality').value);
+      var doc = null, skipped = [];
+      return items.reduce(function (chain, it, i) {
+        return chain.then(function () {
+          msg.textContent = 'Adding image ' + (i + 1) + ' of ' + items.length + '…';
+          return UT.image(it.url).then(function (img) {
+            var w = img.naturalWidth, h = img.naturalHeight;
+            var o = orient === 'auto' ? (w > h ? 'landscape' : 'portrait') : orient;
+            if (!doc) doc = new jsPDF({ orientation: o, unit: 'mm', format: fmt }); else doc.addPage(fmt, o);
+            var pw = doc.internal.pageSize.getWidth(), ph = doc.internal.pageSize.getHeight();
+            var mx = Math.min(margin, pw / 2 - 5), my = Math.min(margin, ph / 2 - 5);
+            var s = Math.min((pw - 2 * mx) / w, (ph - 2 * my) / h);
+            var dw = w * s, dh = h * s;
+            var c = document.createElement('canvas'); c.width = w; c.height = h;
+            var ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0);
+            doc.addImage(c.toDataURL('image/jpeg', q), 'JPEG', (pw - dw) / 2, (ph - dh) / 2, dw, dh, undefined, 'FAST');
+          }).catch(function () { skipped.push(it.file.name); })
+            .then(function () { fill.style.width = Math.round((i + 1) / items.length * 100) + '%'; });
+        });
+      }, Promise.resolve()).then(function () {
+        if (!doc) throw new Error('None of the files could be opened as images. Add JPG, PNG, WebP or GIF files.');
+        UT.save(doc.output('blob'), 'images.pdf');
+        msg.className = 'status';
+        msg.textContent = 'Done. images.pdf has been downloaded.' + (skipped.length ? ' Skipped files that could not be read: ' + skipped.join(', ') + '.' : '');
+        UT.toast('Downloaded');
+      });
+    }).catch(function (e) { UT.fail(msg, e); })
+      .then(function () { go.disabled = false; });
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>

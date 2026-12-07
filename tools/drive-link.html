@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Google Drive direct link – Unique Tools</title>
+<meta name="description" content="Turn a Drive sharing link into a direct download link.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body style="--cat:#4a5568">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">Files and data · </span>Google Drive direct link</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">Google Drive direct link</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Paste a Google Drive or Docs sharing link and get a link that downloads the file straight away.</p>
+
+  <section class="panel">
+    <div class="field">
+      <label for="in">Google Drive link</label>
+      <input type="text" id="in" placeholder="https://drive.google.com/file/d/…/view?usp=sharing" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <small>Works with file links, open?id= links, uc?id= links, Docs, Sheets and Slides links, or a bare file ID.</small>
+    </div>
+    <div class="field" id="fmtWrap" hidden>
+      <label for="fmt">Download as</label>
+      <select id="fmt"></select>
+    </div>
+    <div class="btn-row"><button class="btn primary" id="go" type="button">Create direct link</button></div>
+    <div id="err" class="error" role="alert" hidden style="margin-top:12px"></div>
+  </section>
+
+  <section class="panel" id="res" hidden>
+    <h2 class="panel-title" id="kind">Direct download link</h2>
+    <pre class="out" id="link"></pre>
+    <div class="btn-row">
+      <button class="btn primary" id="copy" type="button">Copy link</button>
+      <a class="btn quiet" id="open" target="_blank" rel="noopener">Test link</a>
+    </div>
+    <p class="help" id="hint" style="margin:12px 0 0"></p>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">Before you share the link</h2>
+    <p class="help" style="margin:0">In Drive, set the file's sharing to &ldquo;Anyone with the link&rdquo;. Otherwise the link asks people to sign in. Very large files may show a Google virus-scan page first. This tool only rewrites the text of the link; nothing is sent anywhere.</p>
+  </section>
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = UT.$, input = $('#in'), err = $('#err'), res = $('#res'), fmtWrap = $('#fmtWrap'), fmt = $('#fmt');
+  var ID = '[A-Za-z0-9_-]{10,}';
+  var EXPORTS = {
+    document: [['pdf', 'PDF'], ['docx', 'Word (.docx)'], ['txt', 'Plain text'], ['odt', 'OpenDocument text'], ['html', 'Web page (zipped)']],
+    spreadsheets: [['xlsx', 'Excel (.xlsx)'], ['csv', 'CSV (first sheet)'], ['pdf', 'PDF'], ['ods', 'OpenDocument sheet']],
+    presentation: [['pptx', 'PowerPoint (.pptx)'], ['pdf', 'PDF'], ['txt', 'Plain text']]
+  };
+  var current = null;
+
+  // Returns {type:'file'|'document'|'spreadsheets'|'presentation'|'folder', id} or null.
+  function parse(raw) {
+    var s = (raw || '').trim(), m;
+    if (!s) return null;
+    if (new RegExp('^' + ID + '$').test(s) && s.length >= 20) return { type: 'file', id: s };
+    var looksUrl = /^(https?:\/\/)?([a-z0-9-]+\.)*(google\.com|googleusercontent\.com)\//i.test(s);
+    if (!looksUrl) return null;
+    if ((m = s.match(new RegExp('/(document|spreadsheets|presentation)/(?:u/\\d+/)?d/(?:e/)?(' + ID + ')', 'i')))) return { type: m[1].toLowerCase(), id: m[2] };
+    if ((m = s.match(new RegExp('/folders/(' + ID + ')', 'i')))) return { type: 'folder', id: m[1] };
+    if ((m = s.match(new RegExp('/file/(?:u/\\d+/)?d/(' + ID + ')', 'i')))) return { type: 'file', id: m[1] };
+    if ((m = s.match(new RegExp('[?&]id=(' + ID + ')', 'i')))) return { type: /folderview|drive\/folders/.test(s) ? 'folder' : 'file', id: m[1] };
+    return null;
+  }
+
+  function build(p, f) {
+    if (p.type === 'file') return 'https://drive.google.com/uc?export=download&id=' + p.id;
+    return 'https://docs.google.com/' + p.type + '/d/' + p.id + '/export?format=' + f;
+  }
+
+  function show(p) {
+    current = p; err.hidden = true;
+    if (p.type === 'folder') {
+      res.hidden = true; fmtWrap.hidden = true;
+      UT.fail(err, 'That is a folder link. Drive cannot download a whole folder with a direct link. Open the folder, select the files, and share each file instead, or use Download in Drive to get a zip.');
+      return;
+    }
+    if (EXPORTS[p.type]) {
+      var keep = fmt.value;
+      if (fmtWrap.hidden || fmt.dataset.type !== p.type) {
+        fmt.innerHTML = EXPORTS[p.type].map(function (o) { return '<option value="' + o[0] + '">' + UT.esc(o[1]) + '</option>'; }).join('');
+        fmt.dataset.type = p.type;
+      } else fmt.value = keep;
+      fmtWrap.hidden = false;
+    } else { fmtWrap.hidden = true; fmt.dataset.type = ''; }
+    var url = build(p, fmt.value);
+    $('#link').textContent = url; $('#open').href = url; res.hidden = false;
+    $('#kind').textContent = p.type === 'file' ? 'Direct download link' : 'Direct export link';
+    $('#hint').textContent = 'File ID: ' + p.id;
+  }
+
+  function convert(quiet) {
+    var raw = input.value;
+    err.hidden = true;
+    if (!raw.trim()) { res.hidden = true; fmtWrap.hidden = true; if (!quiet) UT.fail(err, 'Paste a Google Drive link first.'); return; }
+    var p = parse(raw);
+    if (!p) {
+      res.hidden = true; fmtWrap.hidden = true;
+      if (!quiet) UT.fail(err, 'That does not look like a Google Drive link. In Drive, right-click the file, choose Share, then Copy link, and paste it here.');
+      return;
+    }
+    show(p);
+  }
+
+  $('#go').onclick = function () { convert(false); };
+  input.addEventListener('input', function () { if (input.value.trim()) convert(true); else convert(true); });
+  input.addEventListener('keydown', function (e) { if (e.key === 'Enter') convert(false); });
+  fmt.addEventListener('change', function () { if (current) show(current); });
+  $('#copy').onclick = function () { UT.copy($('#link').textContent, 'Copied'); };
+  window.__parse = parse;
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF to booklet – Unique Tools</title>
+<meta name="description" content="Reorder pages so a printout folds into a booklet.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body style="--cat:#d23b2a">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">PDF · </span>PDF to booklet</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">PDF to booklet</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Add a PDF and get a new file with the pages in booklet order. Print it double-sided, fold the stack in half, and the pages read in sequence.</p>
+
+  <label class="drop" id="drop">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+    <span class="drop-title" id="dTitle">Add a PDF</span>
+    <span class="drop-hint" id="dHint">Drop it here or tap to choose a file.</span>
+    <input type="file" accept="application/pdf,.pdf">
+  </label>
+
+  <section class="panel" id="work" hidden style="margin-top:16px">
+    <h2 class="panel-title">Booklet options</h2>
+    <div class="grid2">
+      <div class="field">
+        <span class="label" id="bindLabel">Binding side</span>
+        <div class="seg" id="bind" role="group" aria-labelledby="bindLabel">
+          <button type="button" data-v="ltr" aria-pressed="true">Left</button>
+          <button type="button" data-v="rtl">Right</button>
+        </div>
+        <small id="bindHelp">Left binding suits English and other left-to-right languages.</small>
+      </div>
+      <div class="field">
+        <label for="paper">Paper size</label>
+        <select id="paper">
+          <option value="letter">Letter (8.5 × 11 in)</option>
+          <option value="tabloid">Tabloid (11 × 17 in)</option>
+          <option value="a4">A4 (210 × 297 mm)</option>
+          <option value="a3">A3 (297 × 420 mm)</option>
+        </select>
+        <small>Pages are placed two to a sheet, sideways.</small>
+      </div>
+    </div>
+    <div id="info" class="note" hidden></div>
+
+    <h2 class="panel-title" style="margin-top:20px">Print order</h2>
+    <ul class="list" id="order"></ul>
+
+    <div class="btn-row">
+      <button class="btn primary" id="go" type="button" disabled>Download booklet PDF</button>
+    </div>
+    <div id="msg" class="status" role="status" style="margin-top:12px"></div>
+  </section>
+
+  <style>
+    #order li { justify-content: space-between; }
+    #order .pp { display: flex; gap: 8px; }
+    #order .pg { min-width: 56px; padding: 6px 10px; text-align: center; background: var(--surface); border: 1.5px solid var(--line); border-radius: 8px; font-weight: 700; }
+    #order .pg.blank { color: var(--muted); font-weight: 500; border-style: dashed; }
+  </style>
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  var file = null, total = 0;
+  var work = UT.$('#work'), msg = UT.$('#msg'), go = UT.$('#go');
+  var bind = UT.seg(UT.$('#bind'), function (v) {
+    UT.$('#bindHelp').textContent = v === 'ltr' ? 'Left binding suits English and other left-to-right languages.' : 'Right binding suits Hebrew, Arabic and other right-to-left languages.';
+    showOrder();
+  });
+  var SIZES = { letter: [792, 612], tabloid: [1224, 792], a4: [842, 595], a3: [1191, 842] }; // landscape, points
+
+  UT.drop(UT.$('#drop'), { accept: ['application/pdf', '.pdf'], onFiles: function (f) { load(f[0]); } });
+
+  /* Returns one [left, right] pair per printed side (front, back, front, back...). null means blank. */
+  function imposition(n, mode) {
+    var sheets = Math.ceil(n / 4), pad = sheets * 4, out = [];
+    function ok(p) { return p > n ? null : p; }
+    for (var i = 0; i < sheets; i++) {
+      var first = 2 * i + 1, last = pad - 2 * i;
+      if (mode === 'ltr') out.push([ok(last), ok(first)], [ok(first + 1), ok(last - 1)]);
+      else out.push([ok(first), ok(last)], [ok(last - 1), ok(first + 1)]);
+    }
+    return out;
+  }
+
+  function showOrder() {
+    var ul = UT.$('#order'); ul.innerHTML = '';
+    if (!total) return;
+    imposition(total, bind.get()).forEach(function (pair, i) {
+      var li = document.createElement('li');
+      li.innerHTML = '<span>Sheet ' + (Math.floor(i / 2) + 1) + ', ' + (i % 2 ? 'back' : 'front') + '</span><span class="pp">' +
+        pair.map(function (p) { return '<span class="pg' + (p ? '' : ' blank') + '">' + (p || 'blank') + '</span>'; }).join('') + '</span>';
+      ul.appendChild(li);
+    });
+    var sheets = Math.ceil(total / 4), blanks = sheets * 4 - total;
+    var info = UT.$('#info'); info.hidden = false;
+    info.textContent = total + (total === 1 ? ' page' : ' pages') + ' will use ' + sheets + (sheets === 1 ? ' sheet' : ' sheets') + ' of paper' + (blanks ? ', with ' + blanks + (blanks === 1 ? ' blank page' : ' blank pages') + ' added at the end' : '') + '. Print on both sides and flip on the short edge.';
+  }
+
+  function load(f) {
+    file = f; total = 0; go.disabled = true; work.hidden = false;
+    UT.$('#dTitle').textContent = f.name; UT.$('#dHint').textContent = 'Tap to choose a different PDF.';
+    msg.className = 'status'; msg.textContent = 'Reading your PDF…'; UT.$('#order').innerHTML = ''; UT.$('#info').hidden = true;
+    UT.lib('pdflib').then(function () { return UT.read(f); })
+      .then(function (buf) { return PDFLib.PDFDocument.load(buf, { ignoreEncryption: true }); })
+      .then(function (doc) { total = doc.getPageCount(); go.disabled = false; msg.textContent = ''; showOrder(); })
+      .catch(function (e) {
+        if (/library/i.test(e.message)) UT.fail(msg, e);
+        else UT.fail(msg, new Error('This file could not be read as a PDF. It may be damaged or password protected. Try another file.'));
+      });
+  }
+
+  go.onclick = function () {
+    go.disabled = true; msg.className = 'status'; msg.textContent = 'Building your booklet…';
+    var size = SIZES[UT.$('#paper').value], W = size[0], H = size[1], src, out;
+    UT.read(file).then(function (buf) { return PDFLib.PDFDocument.load(buf, { ignoreEncryption: true }); })
+      .then(function (d) { src = d; return PDFLib.PDFDocument.create(); })
+      .then(function (d) { out = d; return out.embedPages(src.getPages()); })
+      .then(function (emb) {
+        imposition(total, bind.get()).forEach(function (pair) {
+          var sheet = out.addPage([W, H]);
+          pair.forEach(function (p, side) {
+            if (!p) return;
+            var e = emb[p - 1], k = Math.min((W / 2) / e.width, H / e.height) * 0.9, w = e.width * k, h = e.height * k;
+            sheet.drawPage(e, { x: (side ? 3 * W / 4 : W / 4) - w / 2, y: H / 2 - h / 2, width: w, height: h });
+          });
+        });
+        return out.save();
+      })
+      .then(function (bytes) {
+        UT.save(new Blob([bytes], { type: 'application/pdf' }), file.name.replace(/\.pdf$/i, '') + '-booklet.pdf');
+        UT.toast('Downloaded'); msg.textContent = 'Done. The booklet PDF has been downloaded.';
+      })
+      .catch(function (e) { UT.fail(msg, e); })
+      .then(function () { go.disabled = !total; });
+  };
+
+})();
+</script>
+</body>
+</html>

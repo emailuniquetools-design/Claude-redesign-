@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watermark adder – Unique Tools</title>
+<meta name="description" content="Add a watermark to many photos at once.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+
+.wm { display: flex; gap: 14px; align-items: center; margin-top: 12px; }
+.wm img { width: 72px; height: 72px; object-fit: contain; border-radius: 8px; border: 1.5px solid var(--line); background: #fff; }
+.thumb .btn-row { margin: 0; gap: 6px; }
+.thumb .btn-row .btn { flex: 1; }
+.thumb img { aspect-ratio: 4 / 3; object-fit: contain; }
+
+</style>
+</head>
+<body style="--cat:#0b8a67">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">Images · </span>Watermark adder</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">Watermark adder</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Choose your photos and a logo, set how it looks, and download every marked photo or all of them in a ZIP.</p>
+
+  <section class="panel" style="margin-top:16px">
+    <h2 class="panel-title">1. Your photos</h2>
+    <label class="drop" id="dropPhotos">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+      <span class="drop-title">Choose photos</span>
+      <span class="drop-hint">Drop as many as you like, or tap to pick them. Adding more keeps the ones you have.</span>
+      <input type="file" accept="image/*" multiple>
+    </label>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">2. Your watermark</h2>
+    <label class="drop" id="dropMark">
+      <span class="drop-title" id="markTitle">Choose a watermark</span>
+      <span class="drop-hint">A logo or a signature. A PNG with a see-through background works best.</span>
+      <input type="file" accept="image/*">
+    </label>
+    <div class="wm" id="wmInfo" hidden><img id="wmPic" alt="Your watermark"><div><b id="wmName" style="word-break:break-all"></b><div class="status" id="wmMeta"></div></div></div>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">3. Settings</h2>
+    <div class="grid2">
+      <div class="field"><label for="opacity">Opacity: <span id="opv">50</span>%</label><input type="range" id="opacity" min="10" max="100" step="5" value="50"></div>
+      <div class="field"><label for="size">Size: <span id="szv">35</span>% of the short side</label><input type="range" id="size" min="10" max="90" step="5" value="35"></div>
+    </div>
+    <div class="field"><label for="pos">Position</label>
+      <select id="pos">
+        <option value="bottom-right">Bottom right</option>
+        <option value="bottom-left">Bottom left</option>
+        <option value="top-right">Top right</option>
+        <option value="top-left">Top left</option>
+        <option value="center">Center</option>
+      </select>
+    </div>
+    <div class="progress" id="prog" hidden><i></i></div>
+    <p class="status" id="status" role="status" aria-live="polite" style="margin-top:10px">Add photos and a watermark to start.</p>
+    <div class="btn-row">
+      <button class="btn primary" id="zipBtn" type="button" disabled>Download all as ZIP</button>
+      <button class="btn quiet" id="clear" type="button" hidden>Remove all photos</button>
+    </div>
+  </section>
+
+  <section class="panel" id="galleryPanel" hidden>
+    <h2 class="panel-title">Your photos</h2>
+    <div class="thumbs" id="gallery"></div>
+  </section>
+
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+
+(function () {
+  'use strict';
+  var $ = UT.$, items = [], mark = null, markUrl = null, run = 0, timer = 0, busy = false, uid = 0;
+  var status = $('#status'), prog = $('#prog'), zipBtn = $('#zipBtn');
+
+  UT.drop($('#dropPhotos'), { multiple: true, accept: 'image/', onFiles: addPhotos });
+  UT.drop($('#dropMark'), { accept: 'image/', onFiles: function (f) { setMark(f[0]); } });
+
+  function say(msg, bad) { status.className = bad ? 'error' : 'status'; status.textContent = msg; }
+
+  function addPhotos(files) {
+    var jobs = files.map(function (f) {
+      return UT.image(f).then(function (im) {
+        items.push({ id: ++uid, name: f.name.replace(/\.[^.]+$/, '') || 'photo', img: im, src: im.src, out: null, url: null, stale: true });
+      }, function () { UT.toast(f.name + ' could not be opened as a picture.'); });
+    });
+    Promise.all(jobs).then(function () { draw(); schedule(); });
+  }
+
+  function setMark(file) {
+    UT.image(file).then(function (im) {
+      if (markUrl) URL.revokeObjectURL(markUrl);
+      mark = im; markUrl = im.src;
+      $('#wmPic').src = markUrl; $('#wmName').textContent = file.name;
+      $('#wmMeta').textContent = im.naturalWidth + ' × ' + im.naturalHeight + ' px';
+      $('#wmInfo').hidden = false; $('#markTitle').textContent = 'Choose a different watermark';
+      items.forEach(function (i) { i.stale = true; }); schedule();
+    }).catch(function (e) { UT.toast(e.message); });
+  }
+
+  function opts() { return { op: $('#opacity').value / 100, size: $('#size').value / 100, pos: $('#pos').value }; }
+
+  function place(pos, w, h, ww, wh) {
+    var pad = Math.max(8, Math.round(Math.min(w, h) * 0.04));
+    var x = pos.indexOf('left') > -1 ? pad : pos.indexOf('right') > -1 ? w - ww - pad : (w - ww) / 2;
+    var y = pos.indexOf('top') > -1 ? pad : pos.indexOf('bottom') > -1 ? h - wh - pad : (h - wh) / 2;
+    return { x: Math.max(0, x), y: Math.max(0, y) };
+  }
+
+  function stamp(it, o) {
+    var im = it.img, c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    var g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    var ww = Math.min(c.width, c.height) * o.size, wh = mark.naturalHeight / mark.naturalWidth * ww;
+    if (ww > c.width * 0.85) { ww = c.width * 0.85; wh = mark.naturalHeight / mark.naturalWidth * ww; }
+    if (wh > c.height * 0.85) { wh = c.height * 0.85; ww = mark.naturalWidth / mark.naturalHeight * wh; }
+    var p = place(o.pos, c.width, c.height, ww, wh);
+    g.globalAlpha = o.op; g.drawImage(mark, p.x, p.y, ww, wh); g.globalAlpha = 1;
+    return UT.canvasBlob(c, 'image/png');
+  }
+
+  function schedule() { clearTimeout(timer); timer = setTimeout(process, 200); updateUI(); }
+
+  function process() {
+    if (!mark || !items.length) { updateUI(); return; }
+    var me = ++run, o = opts(), todo = items.map(function (i) { i.stale = true; return i; }), n = 0;
+    busy = true; prog.hidden = false; prog.firstElementChild.style.width = '0'; updateUI();
+    say('Adding the watermark…');
+    var chain = Promise.resolve();
+    todo.forEach(function (it) {
+      chain = chain.then(function () {
+        if (me !== run) throw 'stop';
+        return stamp(it, o);
+      }).then(function (b) {
+        if (me !== run) throw 'stop';
+        if (it.url) URL.revokeObjectURL(it.url);
+        it.out = b; it.url = URL.createObjectURL(b); it.stale = false;
+        prog.firstElementChild.style.width = Math.round(++n / todo.length * 100) + '%';
+        draw();
+      });
+    });
+    chain.then(function () {
+      busy = false; prog.hidden = true; say(items.length + (items.length === 1 ? ' photo is' : ' photos are') + ' ready to download.'); updateUI();
+    }, function (e) {
+      if (e === 'stop') return;
+      busy = false; prog.hidden = true; say('A photo could not be processed. Remove it and try again.', true); updateUI();
+    });
+  }
+
+  function updateUI() {
+    var ready = items.length && items.every(function (i) { return i.out && !i.stale; });
+    zipBtn.disabled = !ready || busy;
+    $('#clear').hidden = !items.length;
+    $('#galleryPanel').hidden = !items.length;
+    if (!busy) {
+      if (!items.length && !mark) say('Add photos and a watermark to start.');
+      else if (!items.length) say('Add the photos you want to mark.');
+      else if (!mark) say('Add a watermark to see the result.');
+    }
+  }
+
+  function draw() {
+    var g = $('#gallery'); g.innerHTML = '';
+    items.forEach(function (it, idx) {
+      var d = document.createElement('div'); d.className = 'thumb';
+      var im = document.createElement('img'); im.src = it.out ? it.url : it.src; im.alt = it.name + (it.out ? ' with watermark' : '');
+      var cap = document.createElement('div'); cap.className = 'cap'; cap.title = it.name; cap.textContent = it.name;
+      var row = document.createElement('div'); row.className = 'btn-row';
+      var dl = document.createElement('button'); dl.type = 'button'; dl.className = 'btn sm'; dl.textContent = 'Download'; dl.disabled = !it.out;
+      dl.onclick = function () { UT.save(it.out, 'watermarked-' + it.name + '.png'); UT.toast('Downloaded'); };
+      var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'btn quiet sm'; rm.textContent = 'Remove';
+      rm.setAttribute('aria-label', 'Remove ' + it.name);
+      rm.onclick = function () { release(it); items.splice(idx, 1); draw(); updateUI(); };
+      row.appendChild(dl); row.appendChild(rm);
+      d.appendChild(im); d.appendChild(cap); d.appendChild(row); g.appendChild(d);
+    });
+  }
+
+  function release(it) { if (it.url) URL.revokeObjectURL(it.url); URL.revokeObjectURL(it.src); }
+
+  $('#clear').onclick = function () { run++; items.forEach(release); items = []; busy = false; prog.hidden = true; draw(); updateUI(); };
+
+  [['opacity', 'opv'], ['size', 'szv']].forEach(function (p) {
+    $('#' + p[0]).addEventListener('input', function () { $('#' + p[1]).textContent = this.value; schedule(); });
+  });
+  $('#pos').addEventListener('change', schedule);
+
+  zipBtn.onclick = function () {
+    zipBtn.disabled = true; say('Creating the ZIP file…');
+    UT.lib('jszip').then(function () {
+      var Z = new JSZip(), seen = {};
+      items.forEach(function (it) {
+        var k = 'watermarked-' + it.name; if (seen[k]) { seen[k]++; k += '-' + seen[k]; } else seen[k] = 1;
+        Z.file(k + '.png', it.out);
+      });
+      return Z.generateAsync({ type: 'blob' });
+    }).then(function (b) {
+      UT.save(b, 'watermarked-photos.zip'); UT.toast('Downloaded'); say('The ZIP file was downloaded.');
+    }).catch(function () {
+      say('The ZIP tool could not load. Check your connection and try again, or download the photos one at a time.', true);
+    }).then(function () { updateUI(); });
+  };
+})();
+
+</script>
+</body>
+</html>

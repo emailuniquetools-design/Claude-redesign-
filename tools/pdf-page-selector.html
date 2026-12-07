@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF page selector – Unique Tools</title>
+<meta name="description" content="Pick pages from a PDF and save them as a new file.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body style="--cat:#d23b2a">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">PDF · </span>PDF page selector</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">PDF page selector</h1>
+  <div class="title-rule"></div>
+  <p class="lead">Add a PDF, tap the pages you want to keep, and download them as a new, shorter PDF.</p>
+
+  <label class="drop" id="drop">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+    <span class="drop-title">Add a PDF</span>
+    <span class="drop-hint">Drop it here or tap to choose a file.</span>
+    <input type="file" accept="application/pdf,.pdf">
+  </label>
+
+  <section class="panel" id="work" hidden style="margin-top:16px">
+    <h2 class="panel-title" id="fname">PDF</h2>
+    <div id="prog" hidden><div class="progress"><i id="bar"></i></div></div>
+    <div id="msg" class="status" role="status"></div>
+    <div class="btn-row" style="margin:0 0 14px">
+      <button class="btn quiet sm" id="all" type="button">Select all</button>
+      <button class="btn quiet sm" id="none" type="button">Clear selection</button>
+      <button class="btn quiet sm" id="invert" type="button">Invert selection</button>
+    </div>
+    <div class="thumbs" id="pages"></div>
+    <div class="btn-row">
+      <button class="btn primary" id="go" type="button" disabled>Download selected pages</button>
+      <button class="btn quiet" id="newfile" type="button" onclick="location.reload()">Start over</button>
+    </div>
+  </section>
+
+  <style>
+    button.thumb { font: inherit; color: inherit; cursor: pointer; text-align: center; width: 100%; }
+    button.thumb:hover { border-color: var(--ink); }
+    button.thumb.sel .cap { color: var(--brand-deep); font-weight: 700; }
+    #pages { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+    #pages canvas { min-height: 60px; }
+  </style>
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  var file = null, selected = [], thumbs = [], total = 0, busy = false;
+  var work = UT.$('#work'), msg = UT.$('#msg'), go = UT.$('#go'), pagesEl = UT.$('#pages');
+
+  UT.drop(UT.$('#drop'), { accept: ['application/pdf', '.pdf'], onFiles: function (f) { load(f[0]); } });
+
+  function setProgress(p) { UT.$('#prog').hidden = p === null; UT.$('#bar').style.width = (p || 0) + '%'; }
+  function refresh() {
+    var n = selected.filter(Boolean).length;
+    go.disabled = busy || !n;
+    msg.className = 'status';
+    if (!busy) msg.textContent = total ? (n ? n + ' of ' + total + ' pages selected.' : 'Tap pages to select them.') : '';
+    thumbs.forEach(function (b, i) {
+      b.classList.toggle('sel', selected[i]); b.setAttribute('aria-pressed', String(!!selected[i]));
+      UT.$('.cap', b).textContent = 'Page ' + (i + 1) + (selected[i] ? ' (selected)' : '');
+    });
+  }
+
+  function load(f) {
+    file = f; busy = true; total = 0; selected = []; thumbs = []; pagesEl.innerHTML = '';
+    work.hidden = false; UT.$('#fname').textContent = f.name; setProgress(0);
+    msg.className = 'status'; msg.textContent = 'Reading your PDF…'; go.disabled = true;
+    UT.lib('pdfjs').then(function () { return UT.read(f); }).then(function (buf) {
+      return pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+    }).then(function (pdf) {
+      total = pdf.numPages; selected = new Array(total).fill(false);
+      var chain = Promise.resolve();
+      for (var i = 1; i <= total; i++) (function (n) {
+        chain = chain.then(function () { return pdf.getPage(n); }).then(function (page) {
+          var vp = page.getViewport({ scale: 0.3 }), c = document.createElement('canvas');
+          c.width = vp.width; c.height = vp.height;
+          c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Preview of page ' + n);
+          return page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise.then(function () {
+            var b = document.createElement('button');
+            b.type = 'button'; b.className = 'thumb'; b.setAttribute('aria-pressed', 'false');
+            b.appendChild(c);
+            var cap = document.createElement('span'); cap.className = 'cap'; cap.textContent = 'Page ' + n; b.appendChild(cap);
+            b.onclick = function () { selected[n - 1] = !selected[n - 1]; refresh(); };
+            pagesEl.appendChild(b); thumbs.push(b);
+            setProgress(Math.round(n / total * 100)); msg.textContent = 'Preparing page ' + n + ' of ' + total + '…';
+          });
+        });
+      })(i);
+      return chain;
+    }).then(function () { busy = false; setProgress(null); refresh(); })
+      .catch(function (e) { busy = false; setProgress(null); UT.fail(msg, e.name === 'InvalidPDFException' || /pdf/i.test(e.message) ? new Error('This file could not be read as a PDF. It may be damaged or password protected. Try another file.') : e); });
+  }
+
+  UT.$('#all').onclick = function () { selected = selected.map(function () { return true; }); refresh(); };
+  UT.$('#none').onclick = function () { selected = selected.map(function () { return false; }); refresh(); };
+  UT.$('#invert').onclick = function () { selected = selected.map(function (v) { return !v; }); refresh(); };
+
+  go.onclick = function () {
+    var idx = []; selected.forEach(function (v, i) { if (v) idx.push(i); });
+    if (!idx.length) { UT.fail(msg, new Error('Select at least one page, then try again.')); return; }
+    busy = true; go.disabled = true; msg.className = 'status'; msg.textContent = 'Building your new PDF…'; setProgress(5);
+    var out;
+    UT.lib('pdflib').then(function () { return UT.read(file); })
+      .then(function (buf) { return PDFLib.PDFDocument.load(buf, { ignoreEncryption: true }); })
+      .then(function (src) { return PDFLib.PDFDocument.create().then(function (d) { out = d; return out.copyPages(src, idx); }); })
+      .then(function (pages) { pages.forEach(function (p) { out.addPage(p); }); setProgress(80); return out.save(); })
+      .then(function (bytes) {
+        UT.save(new Blob([bytes], { type: 'application/pdf' }), file.name.replace(/\.pdf$/i, '') + '-selected.pdf');
+        UT.toast('Downloaded'); busy = false; setProgress(null); refresh();
+        msg.textContent = 'Done. ' + idx.length + (idx.length === 1 ? ' page' : ' pages') + ' saved.';
+      })
+      .catch(function (e) { busy = false; setProgress(null); refresh(); UT.fail(msg, e); });
+  };
+
+})();
+</script>
+</body>
+</html>

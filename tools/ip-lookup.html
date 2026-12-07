@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IP lookup – Unique Tools</title>
+<meta name="description" content="See your IP address, location and internet provider.">
+<meta name="theme-color" content="#2b4eff">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body style="--cat:#0a7ea6">
+<header class="bar">
+  <a class="bar-home" href="../" aria-label="All Unique Tools"><svg class="bar-back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2b4eff"/><path d="M9 9v9a7 7 0 0 0 14 0V9" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="23" cy="9" r="2.6" fill="#ffe14d"/></svg><b>Unique Tools</b></a>
+  <div class="bar-here"><i></i><span><span class="cat-name">Web and network · </span>IP lookup</span></div>
+</header>
+
+<main class="wrap">
+  <h1 class="title">IP lookup</h1>
+  <div class="title-rule"></div>
+  <p class="lead">See the public IP address your connection shows to websites, roughly where it is, and who provides your internet.</p>
+
+  <section class="panel">
+    <h2 class="panel-title">Your connection</h2>
+    <dl class="kv" id="rows"></dl>
+    <div class="btn-row">
+      <button class="btn primary" id="refresh" type="button">Look up again</button>
+      <button class="btn quiet" id="copy" type="button">Copy IP address</button>
+    </div>
+    <div id="msg" class="status" role="status" style="margin-top:12px">Looking up your connection…</div>
+  </section>
+  <section class="panel">
+    <h2 class="panel-title">Services contacted</h2>
+    <p class="help" style="margin:0 0 8px">This page has no server of its own. To answer, your browser sends a request to these public services, which see your IP address:</p>
+    <ul class="list">
+      <li><span class="grow"><b>api.ipify.org</b> for your IPv4 address</span></li>
+      <li><span class="grow"><b>api64.ipify.org</b> for your IPv6 address, if you have one</span></li>
+      <li><span class="grow"><b>ipapi.co</b> for location, provider and network</span></li>
+    </ul>
+    <p class="help" style="margin:8px 0 0">Location comes from the IP address, so it shows your provider's area and can be off by many miles. A VPN shows the VPN's location.</p>
+  </section>
+</main>
+
+<script src="../assets/kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  var FIELDS = [
+    ['ipv4', 'IPv4 address'], ['ipv6', 'IPv6 address'],
+    ['country', 'Country'], ['region', 'Region'], ['city', 'City'], ['zip', 'ZIP or postal code'], ['timezone', 'Time zone'],
+    ['isp', 'Internet provider'], ['org', 'Organization'], ['as', 'AS number and name'], ['ua', 'Browser (user agent)']
+  ];
+  var rows = UT.$('#rows'), msg = UT.$('#msg'), btn = UT.$('#refresh'), els = {}, ipv4 = '', ipv6 = '';
+  FIELDS.forEach(function (f) {
+    var dt = document.createElement('dt'), dd = document.createElement('dd');
+    dt.textContent = f[1]; dd.id = 'f-' + f[0]; els[f[0]] = dd;
+    rows.appendChild(dt); rows.appendChild(dd);
+  });
+
+  function setAll(keys, text) { keys.forEach(function (k) { els[k].textContent = text; }); }
+  function getJSON(url) {
+    var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, 10000);
+    return fetch(url, { signal: ctl.signal, cache: 'no-store' }).then(function (r) {
+      clearTimeout(t);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }, function (e) { clearTimeout(t); throw e; });
+  }
+  function show(v) { return (v === undefined || v === null || v === '') ? 'Not provided' : String(v); }
+
+  function run() {
+    btn.disabled = true; msg.className = 'status'; msg.textContent = 'Looking up your connection…';
+    ipv4 = ''; ipv6 = '';
+    els.ua.textContent = navigator.userAgent;
+    setAll(FIELDS.map(function (f) { return f[0]; }).filter(function (k) { return k !== 'ua'; }), 'Loading…');
+    var failed = [];
+    var p4 = getJSON('https://api.ipify.org?format=json').then(function (d) { ipv4 = d.ip; els.ipv4.textContent = d.ip; })
+      .catch(function () { failed.push('IPv4'); els.ipv4.textContent = 'Not available'; });
+    var p6 = getJSON('https://api64.ipify.org?format=json').then(function (d) {
+      if (d.ip && d.ip.indexOf(':') > -1) { ipv6 = d.ip; els.ipv6.textContent = d.ip; }
+      else { els.ipv6.textContent = 'None. Your connection uses IPv4 only.'; if (!ipv4) { ipv4 = d.ip; els.ipv4.textContent = d.ip; } }
+    }).catch(function () { els.ipv6.textContent = 'Not available'; });
+    var pg = getJSON('https://ipapi.co/json/').then(function (d) {
+      if (d.error) throw new Error(d.reason || 'error');
+      els.country.textContent = show(d.country_name); els.region.textContent = show(d.region);
+      els.city.textContent = show(d.city); els.zip.textContent = show(d.postal);
+      els.timezone.textContent = show(d.timezone);
+      els.isp.textContent = show(d.org); els.org.textContent = show(d.org);
+      els['as'].textContent = d.asn ? (d.asn + (d.org ? ' ' + d.org : '')) : 'Not provided';
+    }).catch(function (e) {
+      failed.push('location'); setAll(['country', 'region', 'city', 'zip', 'timezone', 'isp', 'org', 'as'], 'Not available');
+    });
+    Promise.all([p4, p6, pg]).then(function () {
+      btn.disabled = false;
+      if (failed.length) {
+        UT.fail(msg, 'Could not reach the service for: ' + failed.join(' and ') + '. Check that you are online and that no ad blocker or VPN is blocking it, then look up again.');
+      } else { msg.textContent = 'Done.'; }
+    });
+  }
+  btn.onclick = run;
+  UT.$('#copy').onclick = function () {
+    var ip = ipv4 || ipv6;
+    if (!ip) { UT.toast('No IP address to copy yet.'); return; }
+    UT.copy(ip, 'Copied');
+  };
+  run();
+})();
+</script>
+</body>
+</html>
